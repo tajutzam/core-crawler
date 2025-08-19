@@ -13,6 +13,7 @@
         "migrate": "prisma migrate dev",
         "migrate:prod": "prisma migrate deploy",
         "migrate:reset": "prisma migrate reset --force",
+        "generate": "prisma generate",
         "seed": "tsx ./prisma/seeders/DatabaseSeeder.ts",
         "prettier": "prettier --write ./**/*.ts",
         "prepare": "husky"

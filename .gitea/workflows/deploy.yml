@@ -1,0 +1,48 @@
+name: 🚀 Deploy Workflow
+
+on:
+  push: {}
+
+jobs:
+  deploy:
+    name: Deploy App
+
+    container:
+      image: kroniak/ssh-client:latest
+
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SSH_CONFIG: ${{ vars.SSH_CONFIG }}
+      GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
+      GIT_PAT: ${{ secrets.GIT_PAT }}
+
+    steps:
+      - name: 🔑 Prepare SSH Key and Config
+        run: |
+          echo "🔑 Preparing SSH key and config..."
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          echo "$SSH_CONFIG" > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: 🛠️ Deploy to Development
+        run: |
+          echo "🚦 Starting deployment to Development..."
+
+          ssh ads-sandbox <<EOF
+            cd "/var/www/apistarter.admasolusi.space" \
+              && echo "📁 Current dir: \$(pwd)" \
+              && ORIGINAL_URL=\$(sudo git remote get-url origin) \
+              && AUTH_URL=\$(echo "\$ORIGINAL_URL" | sed -E "s#https://#https://$GIT_USERNAME:$GIT_PAT@#") \
+              && sudo git remote set-url origin "\$AUTH_URL" \
+              && sudo git pull \
+              && sudo git remote set-url origin "\$ORIGINAL_URL" \
+              && sudo pnpm install \
+              && sudo pnpm migrate:prod \
+              && sudo pnpm generate \
+              && sudo pnpm build \
+              && sudo pm2 reload ecosystem.config.js 
+          EOF
+
+          echo "✅ Deployment to Development complete!"
