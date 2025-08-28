@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import type { Application, Request, Response, NextFunction, RequestHandler } from "express";
 import http from "http";
@@ -11,7 +12,7 @@ import cors from "cors";
 import compression from "compression";
 import helmet from "helmet";
 import path from "path";
-import "dotenv/config";
+import cluster from 'cluster';
 
 class App {
     public app: Application;
@@ -73,7 +74,7 @@ class App {
                 await prisma.$connect();
                 SocketService.init(this.server);
 
-                const isPrimaryInstance =
+                const isPrimaryInstance = cluster.isPrimary ||
                     process.env.NODE_APP_INSTANCE === "0" ||
                     process.env.PM2_INSTANCE_ID === "0" ||
                     (process.env.NODE_APP_INSTANCE === undefined && process.env.PM2_INSTANCE_ID === undefined);
@@ -85,7 +86,7 @@ class App {
                     console.log(`Worker instance ${process.env.NODE_APP_INSTANCE || process.env.PM2_INSTANCE_ID} - skipping cron initialization`);
                 }
             } catch (err) {
-                console.error("Failed to initialize DB or crons:", err);
+                console.error(err);
                 process.exit(1);
             }
         });
@@ -110,7 +111,7 @@ class App {
         const forcedExitTimeout = setTimeout(() => {
             console.error("Forced shutdown initiated after timeout");
             process.exit(1);
-        }, 10000); // 10 seconds timeout
+        }, 10000);
 
         try {
             await Promise.all([prisma.$disconnect()]);

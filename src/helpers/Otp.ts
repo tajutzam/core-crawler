@@ -1,13 +1,14 @@
+import { randomBytes } from 'crypto';
 import { prisma } from "@helpers/Prisma";
+import { ms } from 'humanize-ms';
 
-const otpExpiredTime = parseInt(process.env.OTP_EXPIRED_TIME || "5");
-const otpTryDailyLimit = parseInt(process.env.OTP_TRY_DAILY_LIMIT || "5");
-const otpThrottleLimit = parseInt(process.env.OTP_THROTTLE_LIMIT || "1");
+const otpExpiredTime = ms(process.env.OTP_EXPIRED_TIME || "5m");
+const otpThrottleLimit = ms(process.env.OTP_THROTTLE_LIMIT || "1m");
+const otpTryDailyLimit = parseInt(process.env.OTP_TRY_DAILY_LIMIT || "10");
 
 export const generateOtp = (): string => {
-    return Math.floor(Math.random() * 1000000)
-        .toString()
-        .padStart(6, "0");
+    const randomNumber = randomBytes(4).readUInt32BE() % 1000000;
+    return randomNumber.toString().padStart(6, '0');
 };
 
 export const checkThrottle = async (phonenumber: string, type: string): Promise<{ throttling: boolean; remaining: number }> => {
@@ -24,9 +25,9 @@ export const checkThrottle = async (phonenumber: string, type: string): Promise<
     });
     if (!otpData) return { throttling: false, remaining: 0 };
 
-    const timeSinceLastOtp = (new Date().getTime() - new Date(otpData.created_at).getTime()) / 1000;
-    if (timeSinceLastOtp < otpThrottleLimit * 60) {
-        return { throttling: true, remaining: otpThrottleLimit * 60 - Math.floor(timeSinceLastOtp) };
+    const timeSinceLastOtp = (new Date().getTime() - new Date(otpData.created_at).getTime());
+    if (timeSinceLastOtp < otpThrottleLimit) {
+        return { throttling: true, remaining: Math.floor((otpThrottleLimit - timeSinceLastOtp) / 1000) };
     }
 
     return { throttling: false, remaining: 0 };
@@ -87,7 +88,8 @@ export const verifyOtp = async (user_id: any, type: string, inputOtp: string): P
 
     if (!otpData) throw new Error("Unauthorized");
 
-    if ((new Date().getTime() - new Date(otpData.created_at).getTime()) / 60000 > otpExpiredTime) {
+    const timeDifference = new Date().getTime() - new Date(otpData.created_at).getTime();
+    if (timeDifference > otpExpiredTime) {
         throw new Error("OTP Expired");
     }
 
