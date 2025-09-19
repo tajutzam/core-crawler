@@ -15,15 +15,14 @@ jobs:
           headers: '{"Authorization": "${{ secrets.WEBHOOK_TOKEN }}"}'
           body: |
             {
+              "id": "${{ github.run_id }}",
               "status": "${{ env.status }}",
               "workflow": "${{ github.workflow }}",
               "job": "${{ github.job }}",
-              "ref": "${{ github.ref }}",
-              "sha": "${{ github.sha }}",
               "repo": "${{ github.repository }}",
-              "url": "https://src.adsdigitalpartner.co.id/${{ github.repository }}/actions/runs/${{ github.run_number }}",
+              "ref_name": "${{ github.ref_name }}",
+              "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}",
               "actor": "${{ github.actor }}",
-              "event_name": "${{ github.event_name }}"
             }
         env:
           status: "running"
