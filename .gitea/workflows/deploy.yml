@@ -22,7 +22,7 @@ jobs:
               "repo": "${{ github.repository }}",
               "ref_name": "${{ github.ref_name }}",
               "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}",
-              "actor": "${{ github.actor }}",
+              "actor": "${{ github.actor }}"
             }
         env:
           status: "running"
