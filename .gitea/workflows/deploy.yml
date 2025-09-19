@@ -13,16 +13,7 @@ jobs:
         with:
           url: https://webhook.admasolusi.space/gitea-webhook
           headers: '{"Authorization": "${{ secrets.WEBHOOK_TOKEN }}"}'
-          body: |
-            {
-              "status": "${{ env.status }}",
-              "workflow": "${{ github.workflow }}",
-              "job": "${{ github.job }}",
-              "ref": "${{ github.ref }}",
-              "sha": "${{ github.sha }}",
-              "repo": "${{ github.repository }}",
-              "url": "https://src.adsdigitalpartner.co.id/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            }
+          body: "${{ github }}"
         env:
           status: "running"
 
