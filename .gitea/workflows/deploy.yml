@@ -4,14 +4,14 @@ on:
   push: {}
 
 jobs:
-  webhook-pending:
+  webhook-running:
     container:
       image: node:20-alpine
     steps:
       - &send-webhook
         uses: joelwmale/webhook-action@master
         with:
-          url: https://webhook.admasolusi.space/gitea-webhook
+          url: ${{ secrets.WEBHOOK_URL }}
           headers: '{"Authorization": "${{ secrets.WEBHOOK_TOKEN }}"}'
           body: |
             {
@@ -22,7 +22,8 @@ jobs:
               "repo": "${{ github.repository }}",
               "ref_name": "${{ github.ref_name }}",
               "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}",
-              "actor": "${{ github.actor }}"
+              "actor": "${{ github.actor }}",
+              "server_url": "${{ github.server_url }}"
             }
         env:
           status: "running"
@@ -72,11 +73,5 @@ jobs:
       image: node:20-alpine
     steps:
       - <<: *send-webhook
-        if: ${{ needs.deploy.result == 'success' }}
         env:
-          status: "success"
-
-      - <<: *send-webhook
-        if: ${{ needs.deploy.result == 'failure' }}
-        env:
-          status: "failed"
+          status: ${{ needs.deploy.result }}
