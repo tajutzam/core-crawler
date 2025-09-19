@@ -4,18 +4,37 @@ on:
   push: {}
 
 jobs:
+  webhook-pending:
+    container:
+      image: node:20-alpine
+    steps:
+      - &send-webhook
+        uses: joelwmale/webhook-action@master
+        with:
+          url: https://webhook.admasolusi.space/gitea-webhook
+          headers: '{"Authorization": "${{ secrets.WEBHOOK_TOKEN }}"}'
+          body: |
+            {
+              "status": "${{ status }}",
+              "workflow": "${{ github.workflow }}",
+              "job": "${{ github.job }}",
+              "ref": "${{ github.ref }}",
+              "sha": "${{ github.sha }}",
+              "repo": "${{ github.repository }}",
+              "url": "https://src.adsdigitalpartner.co.id/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          status: "running"
+
   deploy:
     name: Deploy App
-
     container:
       image: kroniak/ssh-client:latest
-
     env:
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
       SSH_CONFIG: ${{ vars.SSH_CONFIG }}
       GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
       GIT_PAT: ${{ secrets.GIT_PAT }}
-
     steps:
       - name: 🔑 Prepare SSH Key and Config
         run: |
@@ -29,7 +48,6 @@ jobs:
       - name: 🛠️ Deploy to Development
         run: |
           echo "🚦 Starting deployment to Development..."
-
           ssh ads-sandbox <<EOF
             cd "/var/www/apistarter.admasolusi.space" \
               && echo "📁 Current dir: \$(pwd)" \
@@ -44,5 +62,20 @@ jobs:
               && sudo pnpm build \
               && sudo pm2 reload ecosystem.config.js 
           EOF
-
           echo "✅ Deployment to Development complete!"
+
+  webhook-finish:
+    needs: deploy
+    if: always()
+    container:
+      image: node:20-alpine
+    steps:
+      - <<: *send-webhook
+        if: ${{ needs.deploy.result == 'success' }}
+        env:
+          status: "success"
+
+      - <<: *send-webhook
+        if: ${{ needs.deploy.result == 'failure' }}
+        env:
+          status: "failed"
