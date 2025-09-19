@@ -15,7 +15,7 @@ jobs:
           headers: '{"Authorization": "${{ secrets.WEBHOOK_TOKEN }}"}'
           body: |
             {
-              "status": "${{ status }}",
+              "status": "${{ env.status }}",
               "workflow": "${{ github.workflow }}",
               "job": "${{ github.job }}",
               "ref": "${{ github.ref }}",
