@@ -39,10 +39,16 @@ jobs:
     needs: webhook-running
     strategy:
       matrix:
-        env: [Development, Production]
-        server: [ads-sandbox, ads-socialens]
-        path: ["/var/www/apistarter.admasolusi.space", "/var/www/apistarter.admasolusi.space"]
-    if: ${{ (matrix.env == 'Development' && github.ref_name == 'dev') || (matrix.env == 'Production' && github.ref_name == 'main') }}
+        include:
+          - env: Development
+            server: ads-sandbox
+            path: "/var/www/apistarter.admasolusi.space"
+            branch: dev
+          - env: Production
+            server: ads-socialens
+            path: "/var/www/apistarter.admasolusi.space"
+            branch: main
+    if: ${{ github.ref_name == matrix.branch }}
     env:
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
       SSH_CONFIG: ${{ vars.SSH_CONFIG }}
