@@ -19,64 +19,62 @@ jobs:
           body: |
             {
               "id": "${{ github.run_id }}",
-              "status": "${{ env.status }}"
+              "status": "${{ env.status }}",
+              "workflow": "${{ github.workflow }}",
+              "job": "${{ github.job }}",
+              "repo": "${{ github.repository }}",
+              "ref_name": "${{ github.ref_name }}",
+              "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}",
+              "actor": "${{ github.actor }}",
+              "server_url": "${{ github.server_url }}",
+              "repository_id": "${{ github.repository_id }}"
             }
         env:
           status: "running"
 
-  # --- Deploy Template ---
-  .deploy-template: &deploy-template
-    - name: 🔑 Prepare SSH Key
-      run: |
-        mkdir -p ~/.ssh
-        echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_rsa
-        chmod 600 ~/.ssh/id_rsa
-        echo "$SSH_CONFIG" > ~/.ssh/config
-        chmod 600 ~/.ssh/config
-
-    - name: 🛠️ Deploy
-      run: |
-        ssh ${{ env.DEPLOY_SERVER }} <<EOF
-          cd "${{ env.DEPLOY_PATH }}" \
-          && echo "📁 Current dir: \$(pwd)" \
-          && sudo git pull \
-          && sudo pnpm install \
-          && sudo pnpm migrate:prod \
-          && sudo pnpm generate \
-          && sudo pnpm build \
-          && sudo pm2 reload ecosystem.config.js
-        EOF
-
-  # --- Deploy Dev ---
-  deploy-dev:
-    name: Deploy to Development 🛠️
-    if: github.ref_name == 'dev'
+  deploy:
+    name: Deploy App
     container:
       image: kroniak/ssh-client:latest
+    needs: webhook-running
+    strategy:
+      matrix:
+        env: [Development, Production]
+        server: [ads-sandbox, ads-socialens]
+        path: ["/var/www/apistarter.admasolusi.space", "/var/www/apistarter.admasolusi.space"]
+    if: ${{ (matrix.env == 'Development' && github.ref_name == 'dev') || (matrix.env == 'Production' && github.ref_name == 'main') }}
     env:
-      DEPLOY_SERVER: "ads-sandbox"
-      DEPLOY_PATH: "/var/www/agentic.socialens.id-backend"
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SSH_CONFIG: ${{ vars.SSH_CONFIG }}
+      GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
+      GIT_PAT: ${{ secrets.GIT_PAT }}
     steps:
-      - <<: *deploy-template
+      - name: 🔑 Prepare SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          echo "$SSH_CONFIG" > ~/.ssh/config
+          chmod 600 ~/.ssh/config
 
-  # --- Deploy Prod ---
-  deploy-prod:
-    name: Deploy to Production 🌟
-    if: github.ref_name == 'main'
-    container:
-      image: kroniak/ssh-client:latest
-    env:
-      DEPLOY_SERVER: "ads-socialens"
-      DEPLOY_PATH: "/var/www/agentic.socialens.id-backend-prod"
-    steps:
-      - <<: *deploy-template
+      - name: 🛠️ Deploy ${{ matrix.env }}
+        run: |
+          ssh ${{ matrix.server }} <<EOF
+            cd "${{ matrix.path }}" \
+              && sudo git pull \
+              && sudo pnpm install \
+              && sudo pnpm migrate:prod \
+              && sudo pnpm generate \
+              && sudo pnpm build \
+              && sudo pm2 reload ecosystem.config.js
+          EOF
 
   webhook-finish:
-    needs: [deploy-dev, deploy-prod]
+    needs: deploy
     if: always()
     container:
       image: node:20-alpine
     steps:
       - <<: *send-webhook
         env:
-          status: ${{ needs.deploy-dev.result || needs.deploy-prod.result }}
+          status: ${{ needs.deploy.result }}
