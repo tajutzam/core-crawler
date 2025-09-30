@@ -67,12 +67,17 @@ jobs:
         run: |
           ssh ${{ matrix.server }} <<EOF
             cd "${{ matrix.path }}" \
+              && echo "📁 Current dir: \$(pwd)" \
+              && ORIGINAL_URL=\$(sudo git remote get-url origin) \
+              && AUTH_URL=\$(echo "\$ORIGINAL_URL" | sed -E "s#https://#https://$GIT_USERNAME:$GIT_PAT@#") \
+              && sudo git remote set-url origin "\$AUTH_URL" \
               && sudo git pull \
+              && sudo git remote set-url origin "\$ORIGINAL_URL" \
               && sudo pnpm install \
               && sudo pnpm migrate:prod \
               && sudo pnpm generate \
               && sudo pnpm build \
-              && sudo pm2 reload ecosystem.config.js
+              && sudo pm2 reload ecosystem.config.js 
           EOF
 
   webhook-finish:
