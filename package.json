@@ -1,6 +1,10 @@
 {
     "name": "expressjs-starter-ts",
     "version": "1.1.0",
+    "packageManager": "pnpm@10.5.0",
+    "engines": {
+        "node": ">=22.0.0"
+    },
     "description": "Express JS Starter with TypeScript",
     "main": "./build/app.js",
     "scripts": {
@@ -22,7 +26,7 @@
     "author": "Pramudya Wibowo",
     "license": "ISC",
     "dependencies": {
-        "@prisma/client": "6.10.0",
+        "@prisma/client": "^6.10.0",
         "@socket.io/redis-adapter": "^8.3.0",
         "bcrypt": "^6.0.0",
         "compression": "^1.8.0",
@@ -69,18 +73,5 @@
         "ts-node-dev": "^2.0.0",
         "tsconfig-paths": "^4.2.0",
         "typescript-eslint": "^8.30.1"
-    },
-    "pnpm": {
-        "overrides": {
-            "http-proxy-middleware>http-proxy": "github:nikeee/node-http-proxy#b42c38fc3486ee8ad4374cc2397458b6e4cd99ca"
-        },
-        "onlyBuiltDependencies": [
-            "@prisma/client",
-            "@prisma/engines",
-            "bcrypt",
-            "esbuild",
-            "prisma",
-            "sqlite3"
-        ]
     }
 }
