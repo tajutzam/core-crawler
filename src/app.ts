@@ -29,6 +29,7 @@ class App {
 
     public middlewares(): void {
         // insert middleware here
+        this.app.set('trust proxy', true);
         this.app.use("/errsole", errsole.expressProxyMiddleware());
         this.app.use(MorganMiddleware);
         this.app.use(express.json());
