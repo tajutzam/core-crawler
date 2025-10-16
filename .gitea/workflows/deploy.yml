@@ -3,7 +3,6 @@ name: 🚀 Deploy Workflow
 on:
   push:
     branches:
-      - dev
       - main
 
 jobs:
@@ -45,7 +44,7 @@ jobs:
             path: "/var/www/apistarter.admasolusi.space"
             branch: dev
           - env: Production
-            server: ads-socialens
+            server: ads-sandbox
             path: "/var/www/apistarter.admasolusi.space"
             branch: main
     if: ${{ github.ref_name == matrix.branch }}
@@ -70,14 +69,14 @@ jobs:
               && echo "📁 Current dir: \$(pwd)" \
               && ORIGINAL_URL=\$(sudo git remote get-url origin) \
               && AUTH_URL=\$(echo "\$ORIGINAL_URL" | sed -E "s#https://#https://$GIT_USERNAME:$GIT_PAT@#") \
-              && sudo git remote set-url origin "\$AUTH_URL" \
-              && sudo git pull \
-              && sudo git remote set-url origin "\$ORIGINAL_URL" \
-              && sudo pnpm install \
-              && sudo pnpm migrate:prod \
-              && sudo pnpm generate \
-              && sudo pnpm build \
-              && sudo pm2 reload ecosystem.config.js 
+              && git remote set-url origin "\$AUTH_URL" \
+              && git pull \
+              && git remote set-url origin "\$ORIGINAL_URL" \
+              && pnpm install \
+              && pnpm migrate:prod \
+              && pnpm generate \
+              && pnpm build \
+              && pm2 reload ecosystem.config.js 
           EOF
 
   webhook-finish:
