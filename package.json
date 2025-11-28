@@ -37,6 +37,7 @@
         "express": "^4.21.2",
         "helmet": "^8.1.0",
         "humanize-ms": "^2.0.0",
+        "ioredis": "^5.8.2",
         "joi": "^17.13.3",
         "jsonwebtoken": "^9.0.2",
         "moment": "^2.30.1",

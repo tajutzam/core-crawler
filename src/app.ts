@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import type { Application, Request, Response, NextFunction, RequestHandler } from "express";
 import http from "http";
-import { startCrons } from "@services/Crons";
+import { initCronLeader } from "@services/Crons";
 import { prisma } from "@helpers/Prisma";
 import { errsole, initializeErrsole } from "@services/Errsole";
 import { SocketService } from "@services/Socket";
@@ -35,8 +35,8 @@ class App {
         this.app.use(express.json());
         this.app.use(express.urlencoded({ extended: true }));
         this.app.use(MulterMiddleware);
-        this.app.use(cors());
         this.app.use(compression());
+        this.setupCors()
         this.app.use(
             helmet({
                 crossOriginResourcePolicy: false,
@@ -45,6 +45,32 @@ class App {
         );
         this.app.use("/storage", express.static(process.env.STORAGE_PATH || path.join(__dirname, "public/storage/media")));
         this.app.use(ApiKeyMiddleware);
+    }
+
+    private setupCors() {
+        const rawOrigins = process.env.CORS_ORIGINS || "";
+        const allowedOrigins = rawOrigins
+            .split(",")
+            .map(o => o.trim())
+            .filter(o => o.length > 0);
+
+        console.log("Allowed CORS Origins:", allowedOrigins);
+
+        this.app.use(
+            cors({
+                origin: (origin, callback) => {
+                    if (!origin) return callback(null, true);
+
+                    if (allowedOrigins.includes(origin)) {
+                        return callback(null, true);
+                    }
+
+                    console.warn("CORS blocked for origin:", origin);
+                    return callback(new Error("Not allowed by CORS"));
+                },
+                credentials: true
+            })
+        );
     }
 
     public routes(): void {
@@ -75,14 +101,14 @@ class App {
                 await prisma.$connect();
                 SocketService.init(this.server);
 
-                const isPrimaryInstance = cluster.isPrimary ||
+                const isPrimaryInstance =
                     process.env.NODE_APP_INSTANCE === "0" ||
                     process.env.PM2_INSTANCE_ID === "0" ||
                     (process.env.NODE_APP_INSTANCE === undefined && process.env.PM2_INSTANCE_ID === undefined);
 
                 if (isPrimaryInstance) {
                     console.log("Primary worker instance detected - starting cron jobs");
-                    startCrons();
+                    await initCronLeader();
                 } else {
                     console.log(`Worker instance ${process.env.NODE_APP_INSTANCE || process.env.PM2_INSTANCE_ID} - skipping cron initialization`);
                 }
