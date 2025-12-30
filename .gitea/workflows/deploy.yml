@@ -40,7 +40,7 @@ jobs:
       matrix:
         include:
           - env: Development
-            server: ads-sandbox
+            server: ads-sandbox-err
             path: "/var/www/apistarter.admasolusi.space"
             branch: dev
           - env: Production
