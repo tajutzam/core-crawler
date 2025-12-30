@@ -40,7 +40,7 @@ jobs:
       matrix:
         include:
           - env: Production
-            server: ads-sandbox-err
+            server: ads-sandbox-er
             path: "/var/www/apistarter.admasolusi.space"
             branch: main
     if: ${{ github.ref_name == matrix.branch }}
