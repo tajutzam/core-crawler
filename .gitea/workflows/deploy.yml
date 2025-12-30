@@ -39,12 +39,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - env: Development
-            server: ads-sandbox-err
-            path: "/var/www/apistarter.admasolusi.space"
-            branch: dev
           - env: Production
-            server: ads-sandbox
+            server: ads-sandbox-err
             path: "/var/www/apistarter.admasolusi.space"
             branch: main
     if: ${{ github.ref_name == matrix.branch }}
