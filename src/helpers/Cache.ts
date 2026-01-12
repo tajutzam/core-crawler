@@ -1,15 +1,15 @@
 import "dotenv/config";
 import fs from "fs";
 import path from "path";
-import type { RedisClientType } from "redis";
+import type Redis from "ioredis";
 import { redisManager, isRedisConnected } from "./Redis";
 
 class CacheSystem {
     private static instance: CacheSystem;
-    private client: RedisClientType;
+    private client: Redis;
     private readonly cacheFile: string = path.join(__dirname, "..", "public", "storage", "cache.json");
     private cacheData: Record<string, { value: any; expiresAt: number }> = {};
-    private loggedFileCache: boolean = false;
+    private loggedFileCache = false;
 
     private constructor() {
         this.client = redisManager.getClient();
@@ -18,9 +18,9 @@ class CacheSystem {
     }
 
     private setupEventHandlers(): void {
-        this.client.on("error", () => {
+        this.client.on("error", (err) => {
             if (!this.loggedFileCache) {
-                console.log("Using file-based cache.");
+                console.error("⚠️ Redis error, switching to file-based cache:", err.message);
                 this.loggedFileCache = true;
             }
         });
@@ -36,13 +36,14 @@ class CacheSystem {
     public async set(key: string, value: any, expired: number): Promise<void> {
         const data = JSON.stringify(value);
         if (isRedisConnected()) {
-            await this.client.set(key, data, { EX: expired });
+            await this.client.set(key, data, "EX", expired);
         } else {
             this.cacheData[key] = { value, expiresAt: Date.now() + expired * 1000 };
             this.saveFileCache();
         }
     }
 
+    /** ✅ GET Cache */
     public async get<T>(key: string): Promise<T | null> {
         if (isRedisConnected()) {
             const result = await this.client.get(key);
@@ -52,6 +53,7 @@ class CacheSystem {
         }
     }
 
+    /** ✅ DELETE Cache */
     public async delete(key: string): Promise<void> {
         if (isRedisConnected()) {
             await this.client.del(key);
@@ -61,20 +63,21 @@ class CacheSystem {
         }
     }
 
+    /** ✅ FLUSH semua cache */
     public async flush(): Promise<void> {
         if (isRedisConnected()) {
-            await this.client.flushAll();
+            await this.client.flushall();
         } else {
             this.cacheData = {};
             this.saveFileCache();
         }
     }
 
-    public getClient(): RedisClientType {
+    public getClient(): Redis {
         return this.client;
     }
 
-    // File Cache Methods
+    // ---------------- FILE FALLBACK METHODS ----------------
     private loadFileCache(): void {
         try {
             if (fs.existsSync(this.cacheFile)) {
@@ -83,7 +86,7 @@ class CacheSystem {
                 this.cleanupExpiredCache();
             }
         } catch (error) {
-            console.error("Error loading cache file:", error);
+            console.error("❌ Error loading cache file:", error);
         }
     }
 
@@ -92,7 +95,7 @@ class CacheSystem {
             fs.mkdirSync(path.dirname(this.cacheFile), { recursive: true });
             fs.writeFileSync(this.cacheFile, JSON.stringify(this.cacheData, null, 2), "utf-8");
         } catch (error) {
-            console.error("Error saving cache file:", error);
+            console.error("❌ Error saving cache file:", error);
         }
     }
 
@@ -124,4 +127,4 @@ export const setCache = (key: string, value: any, expired: number) => cache.set(
 export const getCache = <T>(key: string) => cache.get<T>(key);
 export const deleteCache = (key: string) => cache.delete(key);
 export const flushCache = () => cache.flush();
-export const getRedisClient = (): RedisClientType => cache.getClient();
+export const getRedisClient = (): Redis => cache.getClient();
