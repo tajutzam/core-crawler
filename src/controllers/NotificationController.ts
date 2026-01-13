@@ -1,6 +1,6 @@
 import Controller from "./Controller";
 import type { Request, Response } from "express";
-import { Router } from "express";
+import type { Router } from "express";
 import NotificationResource from "@resources/NotificationResource";
 import { prisma } from "@helpers/Prisma";
 import { SocketService } from "@services/Socket";
@@ -9,11 +9,9 @@ import Joi from "joi";
 import { joiValidate } from "@helpers/Joi";
 
 class NotificationController extends Controller {
-    private router: Router;
 
     constructor() {
         super();
-        this.router = Router();
         autobind(this);
         this.routes();
     }

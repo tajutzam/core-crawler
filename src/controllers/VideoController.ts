@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { Router } from "express";
+import type { Router } from "express";
 import { PrismaClient } from "../../prisma/generated/client";
 import { compressVideo, deleteFile } from "../helpers/File";
 import Controller from "./Controller";
@@ -11,17 +11,11 @@ const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/mpeg", "video/quicktime", "vide
 const COMPRESSION_CONFIG = { targetSizeMB: 10, maxWidth: 720, crf: 28, preset: "slow" as const, audioBitrate: "64k" };
 
 class VideoController extends Controller {
-    private router: Router;
 
     constructor() {
         super();
-        this.router = Router();
         autobind(this);
         this.routes();
-    }
-
-    public getRouter(): Router {
-        return this.router;
     }
 
     public routes(): void {

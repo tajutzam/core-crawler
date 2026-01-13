@@ -1,6 +1,20 @@
-import type { Response } from "express";
+import type {  Response } from "express";
+import {Router} from "express"
+export default abstract class Controller {
 
-export default class Controller {
+
+    public router: Router;
+
+    constructor() {
+        this.router = Router()
+    }
+
+    protected abstract routes(): void;
+
+    public getRouter(): Router {
+        return this.router;
+    }
+
     protected respond(response: Response, status: number, data?: any, message: string = ""): Response {
         if (!response || typeof response.status !== "function") {
             console.error("Invalid response object provided to respond method");
