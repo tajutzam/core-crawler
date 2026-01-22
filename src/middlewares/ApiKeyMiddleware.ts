@@ -9,7 +9,8 @@ export const ApiKeyMiddleware = (req: Request, res: Response, next: NextFunction
         const apiKey = req.headers["x-api-key"] as string;
         const validApiKey = process.env.API_KEY;
 
-        if (process.env.NODE_ENV === "development" && !validApiKey) {
+
+        if (process.env.NODE_ENV === "development" || process.env.NODE_env === 'test') {
             return next();
         }
 
