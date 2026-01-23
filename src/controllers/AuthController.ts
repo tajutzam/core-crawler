@@ -1,6 +1,6 @@
 import Controller from "./Controller";
 import type { Request, Response } from "express";
-import { Router } from "express";
+import type { Router } from "express";
 import { hashPassword } from "@helpers/Bcrypt";
 import { formatPhonenumber } from "@helpers/Formatter";
 import { getRefreshToken, getAccessToken, verifyRefreshToken } from "@helpers/Jwt";
@@ -13,11 +13,9 @@ import { joiValidate } from "@helpers/Joi";
 import { autobind } from "@utils/Autobind";
 
 class AuthController extends Controller {
-    private router: Router;
 
     constructor() {
         super();
-        this.router = Router();
         autobind(this);
         this.routes();
     }

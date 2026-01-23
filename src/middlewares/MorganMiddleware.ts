@@ -53,20 +53,23 @@ morgan.token("date", function () {
     return moment().format("D/M/Y HH:mm:ss");
 });
 
-// Create the middleware
-const MorganMiddleware = morgan(process.env.NODE_ENV === "production" ? "combined" : "dev", {
-    skip: function (_req, res) {
-        if (process.env.NODE_ENV === "production") {
-            return res.statusCode < 300;
-        }
-        return false;
-    },
-    stream: {
-        write: (message: string) => {
-            accessLogStream.write(message);
-            process.stdout.write(message);
-        },
-    },
-});
+let MorganMiddleware: any;
 
+if (process.env.NODE_ENV === "test") {
+    MorganMiddleware = (_req: any, _res: any, next: any) => next();
+} else {
+    MorganMiddleware = morgan(
+        process.env.NODE_ENV === "production" ? "combined" : "dev",
+        {
+            skip: (_req, res) =>
+                process.env.NODE_ENV === "production" ? res.statusCode < 300 : false,
+            stream: {
+                write: (message: string) => {
+                    accessLogStream.write(message);
+                    process.stdout.write(message);
+                },
+            },
+        }
+    );
+}
 export default MorganMiddleware;

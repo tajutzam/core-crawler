@@ -7,7 +7,7 @@ import { prisma } from "@helpers/Prisma";
 import { errsole, initializeErrsole } from "@services/Errsole";
 import { SocketService } from "@services/Socket";
 import { ApiKeyMiddleware, MulterMiddleware, MorganMiddleware, AuthMiddleware } from "@middlewares/index";
-import { NotificationController, AuthController, ArticleController, ArticleCategoryController, MessageController } from "@controllers/index";
+import { NotificationController, AuthController, ArticleController, ArticleCategoryController, MessageController, VideoController } from "@controllers/index";
 import cors from "cors";
 import compression from "compression";
 import helmet from "helmet";
@@ -15,11 +15,13 @@ import path from "path";
 import cluster from 'cluster';
 
 class App {
+
     public app: Application;
     public port: number;
     public server: http.Server;
 
     constructor(port: number) {
+        initializeErrsole();
         this.app = express();
         this.server = http.createServer(this.app);
         this.port = port;
@@ -28,24 +30,38 @@ class App {
     }
 
     public middlewares(): void {
-        // insert middleware here
-        this.app.set('trust proxy', true);
-        this.app.use("/errsole", errsole.expressProxyMiddleware());
-        this.app.use(MorganMiddleware);
+        this.app.set("trust proxy", true);
+
+        if (process.env.NODE_ENV != "test") {
+            this.app.use("/errsole", errsole.expressProxyMiddleware());
+            this.app.use(MorganMiddleware);
+            this.app.use(MulterMiddleware);
+            this.app.use(ApiKeyMiddleware);
+            this.setupCors();
+        }
+
         this.app.use(express.json());
         this.app.use(express.urlencoded({ extended: true }));
-        this.app.use(MulterMiddleware);
         this.app.use(compression());
-        this.setupCors()
+
         this.app.use(
             helmet({
                 crossOriginResourcePolicy: false,
                 crossOriginEmbedderPolicy: false,
             })
         );
-        this.app.use("/storage", express.static(process.env.STORAGE_PATH || path.join(__dirname, "public/storage/media")));
-        this.app.use(ApiKeyMiddleware);
+
+        if (process.env.NODE_ENV != "test") {
+            this.app.use(
+                "/storage",
+                express.static(
+                    process.env.STORAGE_PATH ||
+                    path.join(__dirname, "public/storage/media")
+                )
+            );
+        }
     }
+
 
     private setupCors() {
         const rawOrigins = process.env.CORS_ORIGINS || "";
@@ -80,6 +96,7 @@ class App {
         this.app.use("/article-categories", AuthMiddleware, ArticleCategoryController);
         this.app.use("/articles", AuthMiddleware, ArticleController);
         this.app.use("/messages", AuthMiddleware, MessageController);
+        this.app.use("/videos", VideoController);
 
         // Handle unknown routes (catch-all route)
         const notFoundHandler: RequestHandler = (_req: Request, res: Response, _next: NextFunction): void => {
@@ -99,18 +116,20 @@ class App {
 
             try {
                 await prisma.$connect();
-                SocketService.init(this.server);
+                if (process.env.NODE_ENV != 'test') {
+                    SocketService.init(this.server);
 
-                const isPrimaryInstance =
-                    process.env.NODE_APP_INSTANCE === "0" ||
-                    process.env.PM2_INSTANCE_ID === "0" ||
-                    (process.env.NODE_APP_INSTANCE === undefined && process.env.PM2_INSTANCE_ID === undefined);
+                    const isPrimaryInstance =
+                        process.env.NODE_APP_INSTANCE === "0" ||
+                        process.env.PM2_INSTANCE_ID === "0" ||
+                        (process.env.NODE_APP_INSTANCE === undefined && process.env.PM2_INSTANCE_ID === undefined);
 
-                if (isPrimaryInstance) {
-                    console.log("Primary worker instance detected - starting cron jobs");
-                    await initCronLeader();
-                } else {
-                    console.log(`Worker instance ${process.env.NODE_APP_INSTANCE || process.env.PM2_INSTANCE_ID} - skipping cron initialization`);
+                    if (isPrimaryInstance) {
+                        console.log("Primary worker instance detected - starting cron jobs");
+                        await initCronLeader();
+                    } else {
+                        console.log(`Worker instance ${process.env.NODE_APP_INSTANCE || process.env.PM2_INSTANCE_ID} - skipping cron initialization`);
+                    }
                 }
             } catch (err) {
                 console.error(err);
@@ -156,6 +175,5 @@ class App {
     }
 }
 
-initializeErrsole();
-const app = new App(Number(process.env.APP_PORT) || 3000); // Fallback to 3000 if APP_PORT is not set
-app.listen();
+
+export default App

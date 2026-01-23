@@ -11,7 +11,7 @@
             "@resources/*": ["resources/*"],
             "@services/*": ["services/*"],
             "@prisma/*": ["../prisma/generated/*"],
-            "@utils/*": ["utils/*"],
+            "@utils/*": ["utils/*"]
         },
         "outDir": "./build",
         "esModuleInterop": true,
@@ -23,7 +23,8 @@
         "moduleResolution": "node",
         "resolveJsonModule": true,
         "removeComments": true,
-        "typeRoots": ["./node_modules/@types", "./src/types"]
+        "typeRoots": ["./node_modules/@types", "./src/types"],
+        "types": ["node", "jest"]
     },
     "include": ["src"],
     "exclude": ["node_modules", "build", "public"]

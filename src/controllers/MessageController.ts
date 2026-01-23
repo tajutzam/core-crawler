@@ -1,6 +1,6 @@
 import Controller from "./Controller";
 import type { Request, Response } from "express";
-import { Router } from "express";
+import  type { Router } from "express";
 import { prisma } from "@helpers/Prisma";
 import { SocketService } from "@services/Socket";
 import { autobind } from "@utils/Autobind";
@@ -10,11 +10,9 @@ import { saveFile } from "@helpers/File";
 import { getCache } from "@helpers/Cache";
 
 class MessageController extends Controller {
-    private router: Router;
 
     constructor() {
         super();
-        this.router = Router();
         autobind(this);
         this.routes();
     }

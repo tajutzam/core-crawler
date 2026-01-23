@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { Router } from "express";
+import type { Router } from "express";
 import Controller from "./Controller";
 import { ArticleResource } from "@resources/index";
 import { deleteFile, saveFile } from "@helpers/File";
@@ -11,11 +11,9 @@ import Joi from "joi";
 import { autobind } from "@utils/Autobind";
 
 class ArticleController extends Controller {
-    private router: Router;
 
     constructor() {
         super();
-        this.router = Router();
         autobind(this);
         this.routes();
     }
@@ -24,7 +22,7 @@ class ArticleController extends Controller {
         return this.router;
     }
 
-    private routes(): void {
+    public routes(): void {
         this.router.get("/", this.index);
         this.router.get("/:parameter", this.show);
         this.router.post("/", this.store);

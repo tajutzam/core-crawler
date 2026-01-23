@@ -196,3 +196,14 @@ model MessageMedia {
   @@index([messageId])
   @@map("message_medias")
 }
+
+model Video {
+  id               Int      @id @default(autoincrement())
+  uuid             String   @unique @default(uuid()) @db.Uuid
+  title            String?
+  path             String
+  created_at       DateTime @default(now())
+  updated_at       DateTime @default(now())
+
+  @@map("videos")
+}

@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { Router } from "express";
+import type { Router } from "express";
 import Controller from "./Controller";
 import { prisma } from "@helpers/Prisma";
 import { joiValidate } from "@helpers/Joi";
@@ -7,11 +7,9 @@ import Joi from "joi";
 import { autobind } from "@utils/Autobind";
 
 class ArticleCategoryController extends Controller {
-    private router: Router;
 
     constructor() {
         super();
-        this.router = Router();
         autobind(this);
         this.routes();
     }
@@ -20,7 +18,7 @@ class ArticleCategoryController extends Controller {
         return this.router;
     }
 
-    private routes(): void {
+    public routes(): void {
         this.router.get("/", this.index);
         this.router.get("/:parameter", this.show);
         this.router.post("/", this.store);

@@ -1,74 +1,88 @@
-import "dotenv/config";
-import type { RedisClientType } from "redis";
-import { createClient } from "redis";
+import Redis from "ioredis";
 
 class RedisManager {
     private static instance: RedisManager;
-    private client: RedisClientType;
-    private isConnected: boolean = false;
-    private reconnectAttempts: number = 0;
-    private readonly MAX_RECONNECT_ATTEMPTS = 10;
+    private client?: Redis;
+    private isConnected = false;
 
     private constructor() {
+        if (process.env.NODE_ENV === "test") {
+            return; // ⛔ jangan connect Redis saat test
+        }
+
         const user = process.env.REDIS_USER || "default";
         const pass = process.env.REDIS_PASSWORD || "";
         const host = process.env.REDIS_HOST || "127.0.0.1";
-        const port = process.env.REDIS_PORT || "6379";
+        const port = Number(process.env.REDIS_PORT || "6379");
 
-        const url = `redis://${host}:${port}`;
-
-        this.client = createClient({
-            url: url,
-            username: user,
-            password: pass,
-            socket: {
-                reconnectStrategy: (retries) => {
-                    if (retries > this.MAX_RECONNECT_ATTEMPTS) {
-                        this.isConnected = false;
-                        return new Error("Redis max reconnection attempts reached");
-                    }
-                    return Math.min(retries * 100, 3000);
-                },
+        this.client = new Redis({
+            host,
+            port,
+            username: user !== "default" ? user : undefined,
+            password: pass || undefined,
+            retryStrategy: (times) => {
+                if (times > 100) return null;
+                return Math.min(times * 100, 3000);
             },
+            maxRetriesPerRequest: null,
+            enableReadyCheck: true,
+            lazyConnect: false,
         });
+
         this.setupEventHandlers();
-        this.connect();
     }
 
-    private setupEventHandlers(): void {
+    private setupEventHandlers() {
+        if (!this.client) return;
+
         this.client.on("error", () => {
             this.isConnected = false;
         });
+
         this.client.on("connect", () => {
+            console.log("Redis connecting...");
+        });
+
+        this.client.on("ready", () => {
             this.isConnected = true;
-            console.log("Redis connected successfully");
+            console.log("✅ Redis connected successfully");
         });
     }
 
-    private async connect(): Promise<void> {
-        try {
-            await this.client.connect();
-        } catch {
-            this.isConnected = false;
-        }
-    }
-
-    public static getInstance(): RedisManager {
+    static getInstance(): RedisManager {
         if (!RedisManager.instance) {
             RedisManager.instance = new RedisManager();
         }
         return RedisManager.instance;
     }
 
-    public getClient(): RedisClientType {
+    getClient(): Redis {
+        if (!this.client) {
+            throw new Error("Redis is disabled in test environment");
+        }
         return this.client;
     }
 
-    public isRedisConnected(): boolean {
+    isRedisConnected(): boolean {
         return this.isConnected;
+    }
+
+    async disconnect(): Promise<void> {
+        if (this.client) {
+            await this.client.quit();
+        }
     }
 }
 
-export const redisManager = RedisManager.getInstance();
-export const getRedisClient = (): RedisClientType => redisManager.getClient();
-export const isRedisConnected = (): boolean => redisManager.isRedisConnected();
+// ✅ SAFE EXPORTS (NO SIDE EFFECT)
+export function getRedisClient(): Redis {
+    if (process.env.NODE_ENV === "test") {
+        throw new Error("Redis is disabled in test environment");
+    }
+    return RedisManager.getInstance().getClient();
+}
+
+export function isRedisConnected(): boolean {
+    if (process.env.NODE_ENV === "test") return false;
+    return RedisManager.getInstance().isRedisConnected();
+}
