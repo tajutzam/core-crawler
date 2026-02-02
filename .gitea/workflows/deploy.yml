@@ -75,13 +75,7 @@ jobs:
             -H "X-Api-Key: $DTRACK_API_KEY" \
             -F "project=$DTRACK_PROJECT_UUID" \
             -F "bom=@sbom.json"
-      - name: Upload SBOM artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sbom
-          path: sbom.json
-
+            
   deploy:
     name: Deploy App
     needs: webhook-running
