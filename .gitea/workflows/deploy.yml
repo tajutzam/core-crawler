@@ -68,10 +68,10 @@ jobs:
             
   deploy:
     name: Deploy App
-    needs: webhook-running
+    needs: security_scan
     runs-on: ubuntu-latest
     container:
-      image: krontech/ssh-client:latest
+      image: kroniak/ssh-client:latest
     strategy:
       matrix:
         include:
