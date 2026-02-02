@@ -33,27 +33,44 @@ jobs:
           status: "running"
 
   security_scan:
-    name: Security Scan & SBOM Generation
-    runs-on: ubuntu-latest
+    name: 🔐 Security Scan & SBOM Generation
     needs: webhook-running
-    container:
-      image: aquasec/trivy:latest
-      options: --entrypoint ""
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Install curl
-        run: apk add --no-cache curl
+      - name: Cache Trivy DB
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl jq
+      - name: Install Trivy (latest)
+        run: |
+          echo "⬇️ Installing latest Trivy..."
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+            | sudo sh -s -- -b /usr/local/bin
+
+          echo "✅ Trivy version:"
+          trivy --version
       - name: Run CVE scan (non-blocking)
-        run: trivy fs . || true
+        run: |
+          echo "🔍 Running filesystem vulnerability scan"
+          trivy fs . || true
       - name: Generate SBOM (CycloneDX)
-        run: trivy fs --format cyclonedx --output sbom.json .
+        run: |
+          echo "📦 Generating SBOM"
+          trivy fs --format cyclonedx --output sbom.json .
       - name: Upload SBOM to Dependency-Track
         env:
           DTRACK_URL: ${{ secrets.DTRACK_URL }}
           DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
           DTRACK_PROJECT_UUID: ${{ vars.DTRACK_PROJECT_UUID }}
         run: |
+          echo "📤 Uploading SBOM to Dependency-Track"
           curl -sSf -X POST "$DTRACK_URL/api/v1/bom" \
             -H "X-Api-Key: $DTRACK_API_KEY" \
             -F "project=$DTRACK_PROJECT_UUID" \
@@ -67,9 +84,9 @@ jobs:
 
   deploy:
     name: Deploy App
+    needs: webhook-running
     container:
       image: kroniak/ssh-client:latest
-    needs: webhook-running
     strategy:
       matrix:
         include:
