@@ -69,7 +69,9 @@ jobs:
   deploy:
     name: Deploy App
     needs: webhook-running
-    runs-on: kroniak/ssh-client:latest
+    runs-on: ubuntu-latest
+    container:
+      image: krontech/ssh-client:latest
     strategy:
       matrix:
         include:
