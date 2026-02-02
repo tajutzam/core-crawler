@@ -27,7 +27,7 @@ jobs:
               "actor": "${{ github.actor }}",
               "server_url": "${{ github.server_url }}",
               "repository_id": "${{ github.repository_id }}",
-              "github": "${{ toJson(github) }}"
+              "github": "${{ github }}"
             }
         env:
           status: "running"
