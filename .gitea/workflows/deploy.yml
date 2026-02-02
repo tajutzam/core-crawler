@@ -8,7 +8,7 @@ on:
 jobs:
   webhook-running:
     name: Notify Webhook - Running
-    runs-on: ubuntu-latest
+    runs-on: alpine/curl:latest
     steps:
       - &send-webhook
         name: Send Webhook Notification
@@ -35,8 +35,6 @@ jobs:
     name: 🔐 Security Scan & SBOM Generation
     needs: webhook-running
     runs-on: ubuntu-latest
-    container:
-      image: alpine/curl:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -71,8 +69,7 @@ jobs:
   deploy:
     name: Deploy App
     needs: webhook-running
-    container:
-      image: kroniak/ssh-client:latest
+    runs-on: kroniak/ssh-client:latest
     strategy:
       matrix:
         include:
@@ -115,9 +112,8 @@ jobs:
   webhook-finish:
     name: Notify Webhook - Finished
     needs: deploy
+    runs-on: alpine/curl:latest
     if: always()
-    container:
-      image: node:20-alpine
     steps:
       - <<: *send-webhook
         env:
