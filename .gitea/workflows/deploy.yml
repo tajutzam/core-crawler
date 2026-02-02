@@ -26,13 +26,15 @@ jobs:
               "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}",
               "actor": "${{ github.actor }}",
               "server_url": "${{ github.server_url }}",
-              "repository_id": "${{ github.repository_id }}"
+              "repository_id": "${{ github.repository_id }}",
+              "github": "${{ toJson(github) }}"
             }
         env:
           status: "running"
 
   deploy:
     name: Deploy App
+    runs-on: ubuntu-latest
     container:
       image: kroniak/ssh-client:latest
     needs: webhook-running
