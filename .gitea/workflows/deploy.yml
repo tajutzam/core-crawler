@@ -35,19 +35,10 @@ jobs:
   security_scan:
     name: 🔐 Security Scan & SBOM Generation
     needs: webhook-running
-    runs-on: ubuntu-latest
+    runs-on: alpine/curl:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Cache Trivy DB
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/trivy
-          key: trivy-db
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y curl jq
       - name: Install Trivy (latest)
         run: |
           echo "⬇️ Installing latest Trivy..."
@@ -75,7 +66,7 @@ jobs:
             -H "X-Api-Key: $DTRACK_API_KEY" \
             -F "project=$DTRACK_PROJECT_UUID" \
             -F "bom=@sbom.json"
-            
+
   deploy:
     name: Deploy App
     needs: webhook-running
