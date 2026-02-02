@@ -7,52 +7,100 @@ on:
 
 jobs:
   webhook-running:
+    runs-on: ubuntu-latest
     container:
       image: node:20-alpine
+
     steps:
-      - &send-webhook
+      - name: Send webhook (running)
         uses: joelwmale/webhook-action@master
+        env:
+          STATUS: running
         with:
           url: ${{ secrets.WEBHOOK_URL }}
-          headers: '{"Authorization": "${{ secrets.WEBHOOK_TOKEN }}"}'
+          headers: |
+            {
+              "Authorization": "${{ secrets.WEBHOOK_TOKEN }}",
+              "Content-Type": "application/json"
+            }
           body: |
             {
-              "id": "${{ github.run_id }}",
-              "status": "${{ env.status }}",
-              "workflow": "${{ github.workflow }}",
-              "job": "${{ github.job }}",
-              "repo": "${{ github.repository }}",
-              "ref_name": "${{ github.ref_name }}",
-              "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}",
-              "actor": "${{ github.actor }}",
-              "server_url": "${{ github.server_url }}",
-              "repository_id": "${{ github.repository_id }}",
-              "github": "${{ github }}"
+              "id": "${{ env.GITEA_RUN_ID }}",
+              "status": "${{ env.STATUS }}",
+              "workflow": "${{ env.GITEA_WORKFLOW }}",
+              "job": "${{ env.GITEA_JOB }}",
+              "repo": "${{ env.GITEA_REPOSITORY }}",
+              "ref_name": "${{ env.GITEA_REF_NAME }}",
+              "url": "${{ env.GITEA_SERVER_URL }}/${{ env.GITEA_REPOSITORY }}/actions/runs/${{ env.GITEA_RUN_NUMBER }}",
+              "actor": "${{ env.GITEA_ACTOR }}",
+              "server_url": "${{ env.GITEA_SERVER_URL }}",
+              "repository_id": "${{ env.GITEA_REPOSITORY_ID }}"
             }
+
+  security_scan:
+    runs-on: ubuntu-latest
+    needs: webhook-running
+
+    container:
+      image: aquasec/trivy:latest
+      options: --entrypoint ""
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install curl
+        run: apk add --no-cache curl
+
+      - name: Run CVE scan (non-blocking)
+        run: trivy fs . || true
+
+      - name: Generate SBOM (CycloneDX)
+        run: trivy fs --format cyclonedx --output sbom.json .
+
+      - name: Upload SBOM to Dependency-Track
         env:
-          status: "running"
+          DTRACK_URL: ${{ secrets.DTRACK_URL }}
+          DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+          DTRACK_PROJECT_UUID: ${{ vars.DTRACK_PROJECT_UUID }}
+        run: |
+          curl -sSf -X POST "$DTRACK_URL/api/v1/bom" \
+            -H "X-Api-Key: $DTRACK_API_KEY" \
+            -F "project=$DTRACK_PROJECT_UUID" \
+            -F "bom=@sbom.json"
+
+      - name: Upload SBOM artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
 
   deploy:
     name: Deploy App
     runs-on: ubuntu-latest
+    needs: security_scan
+
+    if: ${{ env.GITEA_REF_NAME == 'main' }}
+
     container:
       image: kroniak/ssh-client:latest
-    needs: webhook-running
+
     strategy:
       matrix:
         include:
           - env: Production
             server: ads-sandbox
-            path: "/var/www/apistarter.admasolusi.space"
-            branch: main
-    if: ${{ github.ref_name == matrix.branch }}
+            path: /var/www/apistarter.admasolusi.space
+
     env:
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
       SSH_CONFIG: ${{ vars.SSH_CONFIG }}
       GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
       GIT_PAT: ${{ secrets.GIT_PAT }}
+
     steps:
-      - name: 🔑 Prepare SSH Key
+      - name: Prepare SSH
         run: |
           mkdir -p ~/.ssh
           echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_rsa
@@ -60,62 +108,53 @@ jobs:
           echo "$SSH_CONFIG" > ~/.ssh/config
           chmod 600 ~/.ssh/config
 
-      - name: 🛠️ Deploy ${{ matrix.env }}
+      - name: Deploy ${{ matrix.env }}
         run: |
           ssh ${{ matrix.server }} <<EOF
-            cd "${{ matrix.path }}" \
-              && echo "📁 Current dir: \$(pwd)" \
-              && ORIGINAL_URL=\$(sudo git remote get-url origin) \
-              && AUTH_URL=\$(echo "\$ORIGINAL_URL" | sed -E "s#https://#https://$GIT_USERNAME:$GIT_PAT@#") \
-              && git remote set-url origin "\$AUTH_URL" \
-              && git pull \
-              && git remote set-url origin "\$ORIGINAL_URL" \
-              && pnpm install \
-              && pnpm migrate:prod \
-              && pnpm generate \
-              && pnpm build \
-              && pm2 reload ecosystem.config.js 
+            set -e
+            cd "${{ matrix.path }}"
+            ORIGINAL_URL=\$(git remote get-url origin)
+            AUTH_URL=\$(echo "\$ORIGINAL_URL" | sed -E "s#https://#https://$GIT_USERNAME:$GIT_PAT@#")
+            git remote set-url origin "\$AUTH_URL"
+            git pull
+            git remote set-url origin "\$ORIGINAL_URL"
+            pnpm install
+            pnpm migrate:prod
+            pnpm generate
+            pnpm build
+            pm2 reload ecosystem.config.js
           EOF
 
   webhook-finish:
+    runs-on: ubuntu-latest
     needs: deploy
     if: always()
+
     container:
       image: node:20-alpine
-    steps:
-      - <<: *send-webhook
-        env:
-          status: ${{ needs.deploy.result }}
 
-  dump_contexts_to_log:
-    runs-on: ubuntu-latest
-    needs: webhook-finish
     steps:
-      - name: Dump GitHub context
+      - name: Send webhook (finish)
+        uses: joelwmale/webhook-action@master
         env:
-          GITHUB_CONTEXT: ${{ toJson(github) }}
-        run: echo "$GITHUB_CONTEXT"
-      - name: Dump job context
-        env:
-          JOB_CONTEXT: ${{ toJson(job) }}
-        run: echo "$JOB_CONTEXT"
-      - name: Dump jobs context
-        env:
-          JOBS_CONTEXT: ${{ toJson(jobs) }}
-        run: echo "$JOB_CONTEXT"
-      - name: Dump steps context
-        env:
-          STEPS_CONTEXT: ${{ toJson(steps) }}
-        run: echo "$STEPS_CONTEXT"
-      - name: Dump runner context
-        env:
-          RUNNER_CONTEXT: ${{ toJson(runner) }}
-        run: echo "$RUNNER_CONTEXT"
-      - name: Dump strategy context
-        env:
-          STRATEGY_CONTEXT: ${{ toJson(strategy) }}
-        run: echo "$STRATEGY_CONTEXT"
-      - name: Dump matrix context
-        env:
-          MATRIX_CONTEXT: ${{ toJson(matrix) }}
-        run: echo "$MATRIX_CONTEXT"
+          STATUS: ${{ needs.deploy.result }}
+        with:
+          url: ${{ secrets.WEBHOOK_URL }}
+          headers: |
+            {
+              "Authorization": "${{ secrets.WEBHOOK_TOKEN }}",
+              "Content-Type": "application/json"
+            }
+          body: |
+            {
+              "id": "${{ env.GITEA_RUN_ID }}",
+              "status": "${{ env.STATUS }}",
+              "workflow": "${{ env.GITEA_WORKFLOW }}",
+              "job": "${{ env.GITEA_JOB }}",
+              "repo": "${{ env.GITEA_REPOSITORY }}",
+              "ref_name": "${{ env.GITEA_REF_NAME }}",
+              "url": "${{ env.GITEA_SERVER_URL }}/${{ env.GITEA_REPOSITORY }}/actions/runs/${{ env.GITEA_RUN_NUMBER }}",
+              "actor": "${{ env.GITEA_ACTOR }}",
+              "server_url": "${{ env.GITEA_SERVER_URL }}",
+              "repository_id": "${{ env.GITEA_REPOSITORY_ID }}"
+            }
