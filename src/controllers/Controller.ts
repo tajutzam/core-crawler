@@ -1,5 +1,5 @@
-import type {  Response } from "express";
-import {Router} from "express"
+import type { Response } from "express";
+import { Router } from "express"
 export default abstract class Controller {
 
 
@@ -77,5 +77,28 @@ export default abstract class Controller {
 
     public error(response: Response, data?: any, message?: string): Response {
         return this.respond(response, 500, data, message);
+    }
+
+    public successWithPagination(
+        response: Response,
+        data: any[],
+        meta: {
+            total: number;
+            page: number;
+            last_page: number;
+            per_page?: number;
+        },
+        message?: string
+    ): Response {
+        const payload = {
+            data: data,
+            meta: {
+                total: meta.total,
+                page: meta.page,
+                last_page: meta.last_page,
+                per_page: meta.per_page || data.length,
+            }
+        };
+        return this.respond(response, 200, payload, message);
     }
 }
