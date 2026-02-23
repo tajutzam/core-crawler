@@ -14,7 +14,7 @@ overrides:
   minimatch: 10.2.1
   lodash: 4.17.23
   diff: 4.0.4
-  koa: 3.0.1
+  koa: 3.0.3
 
 importers:
 
@@ -46,7 +46,7 @@ importers:
         version: 16.6.1
       errsole:
         specifier: ^2.18.2
-        version: 2.18.2(koa@3.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        version: 2.18.2(koa@3.0.3)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       errsole-postgres:
         specifier: ^3.0.0
         version: 3.0.0
@@ -2605,10 +2605,10 @@ packages:
   koa-proxies@0.12.4:
     resolution: {integrity: sha512-xxrEtN0e7s7/gNRoOMUltCbuIaCWqTQUTZNWQqet/8MoxSW0hG422lx2Al9FfYO3nCeA+b5c5/YmILRzavivDA==}
     peerDependencies:
-      koa: 3.0.1
+      koa: 3.0.3
 
-  koa@3.0.1:
-    resolution: {integrity: sha512-oDxVkRwPOHhGlxKIDiDB2h+/l05QPtefD7nSqRgDfZt8P+QVYFWjfeK8jANf5O2YXjk8egd7KntvXKYx82wOag==}
+  koa@3.0.3:
+    resolution: {integrity: sha512-MeuwbCoN1daWS32/Ni5qkzmrOtQO2qrnfdxDHjrm6s4b59yG4nexAJ0pTEFyzjLp0pBVO80CZp0vW8Ze30Ebow==}
     engines: {node: '>= 18'}
 
   leven@3.1.0:
@@ -5602,7 +5602,7 @@ snapshots:
       - bluebird
       - supports-color
 
-  errsole@2.18.2(koa@3.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+  errsole@2.18.2(koa@3.0.3)(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
       '@ant-design/icons': 5.6.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@hapi/h2o2': 10.0.4
@@ -5618,7 +5618,7 @@ snapshots:
       immutable: 4.3.7
       json-api-serializer: 2.6.6
       jsonwebtoken: 9.0.3
-      koa-proxies: 0.12.4(koa@3.0.1)
+      koa-proxies: 0.12.4(koa@3.0.3)
       nodemailer: 7.0.11
       strip-ansi: 6.0.1
       uuid: 10.0.0
@@ -6673,16 +6673,16 @@ snapshots:
 
   koa-compose@4.1.0: {}
 
-  koa-proxies@0.12.4(koa@3.0.1):
+  koa-proxies@0.12.4(koa@3.0.3):
     dependencies:
       http-proxy: 1.18.1(debug@4.4.3)
-      koa: 3.0.1
+      koa: 3.0.3
       path-match: 1.2.4
       uuid: 8.3.2
     transitivePeerDependencies:
       - debug
 
-  koa@3.0.1:
+  koa@3.0.3:
     dependencies:
       accepts: 1.3.8
       content-disposition: 0.5.4

@@ -6,12 +6,12 @@
         "node": ">=22.0.0"
     },
     "description": "Express JS Starter with TypeScript",
-    "main": "./build/app.js",
+    "main": "./build/server.js",
     "scripts": {
         "dev": "ts-node-dev -r tsconfig-paths/register --respawn --rs --files ./src/server.ts",
         "build": "tsc && tsc-alias -p tsconfig.json",
         "postbuild": "tsx ./src/commands/SymbolicLink.ts",
-        "start": "node ./build/app.js",
+        "start": "node ./build/server.js",
         "watch": "tsc -p tsconfig.json --watch",
         "migrate:create": "prisma migrate dev --create-only",
         "migrate": "prisma migrate dev",
@@ -100,7 +100,7 @@
             "minimatch": "10.2.1",
             "lodash": "4.17.23",
             "diff": "4.0.4",
-            "koa": "3.0.1"
+            "koa": "3.0.3"
         },
         "onlyBuiltDependencies": [
             "@prisma/client",
