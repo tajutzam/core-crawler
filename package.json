@@ -6,7 +6,7 @@
         "node": ">=22.0.0"
     },
     "description": "Express JS Starter with TypeScript",
-    "main": "./build/server.js",
+    "main": "./build/app.js",
     "scripts": {
         "dev": "ts-node-dev -r tsconfig-paths/register --respawn --rs --files ./src/server.ts",
         "build": "tsc && tsc-alias -p tsconfig.json",
