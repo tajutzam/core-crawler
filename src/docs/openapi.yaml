@@ -1,0 +1,17 @@
+openapi: 3.0.3
+
+info:
+  title: Socialens API
+  version: 1.0.0
+  description: API Documentation
+
+servers:
+  - url: http://localhost:3000/api/v1
+
+tags:
+  - name: Auth
+    description: Authentication APIs
+
+paths:
+  /login:
+    $ref: "./paths/auth.yaml#/login"

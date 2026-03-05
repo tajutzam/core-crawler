@@ -7,12 +7,14 @@ import { prisma } from "@helpers/Prisma";
 import { errsole, initializeErrsole } from "@services/Errsole";
 import { SocketService } from "@services/Socket";
 import { ApiKeyMiddleware, MulterMiddleware, MorganMiddleware, AuthMiddleware } from "@middlewares/index";
-import { NotificationController, AuthController, ArticleController, ArticleCategoryController, MessageController, VideoController } from "@controllers/index";
 import cors from "cors";
 import compression from "compression";
 import helmet from "helmet";
 import path from "path";
-import cluster from 'cluster';
+import Routes from "@routes/index";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yamljs";
+import SwaggerParser from "@apidevtools/swagger-parser";
 
 class App {
 
@@ -25,8 +27,29 @@ class App {
         this.app = express();
         this.server = http.createServer(this.app);
         this.port = port;
+
         this.middlewares();
+    }
+
+    public async bootstrap() {
+        await this.initDocumentations();
         this.routes();
+    }
+
+
+    public async initDocumentations() {
+        try {
+            const api = await SwaggerParser.bundle(
+                path.join(process.cwd(), "src/docs/openapi.yaml")
+            );
+
+            this.app.use("/docs", swaggerUi.serve, swaggerUi.setup(api));
+
+            console.log(`Swagger running at http://localhost:${this.port}/docs`);
+
+        } catch (error) {
+            console.error("Swagger init error:", error);
+        }
     }
 
     public middlewares(): void {
@@ -91,12 +114,8 @@ class App {
 
     public routes(): void {
         // insert routes here
-        this.app.use("/", AuthController);
-        this.app.use("/notifications", AuthMiddleware, NotificationController);
-        this.app.use("/article-categories", AuthMiddleware, ArticleCategoryController);
-        this.app.use("/articles", AuthMiddleware, ArticleController);
-        this.app.use("/messages", AuthMiddleware, MessageController);
-        this.app.use("/videos", VideoController);
+
+        this.app.use("/api", Routes);
 
         // Handle unknown routes (catch-all route)
         const notFoundHandler: RequestHandler = (_req: Request, res: Response, _next: NextFunction): void => {
@@ -111,6 +130,11 @@ class App {
     }
 
     public async listen(): Promise<void> {
+
+        await this.bootstrap();
+
+
+
         this.server.listen(this.port, async () => {
             console.log(`App running on port: ${this.port}`);
 

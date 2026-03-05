@@ -1,11 +1,13 @@
 generator client {
-  provider = "prisma-client-js"
-  output   = "./generated/client"
+  provider        = "prisma-client-js"
+  output          = "./generated/client"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model errsole_config {
@@ -82,6 +84,8 @@ model User {
   password    String
   created_at  DateTime @default(now())
   updated_at  DateTime @default(now())
+  username    String   @unique
+  email       String 
 
   otps             Otp[]
   Tokens           Token[]
@@ -198,12 +202,12 @@ model MessageMedia {
 }
 
 model Video {
-  id               Int      @id @default(autoincrement())
-  uuid             String   @unique @default(uuid()) @db.Uuid
-  title            String?
-  path             String
-  created_at       DateTime @default(now())
-  updated_at       DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  uuid       String   @unique @default(uuid()) @db.Uuid
+  title      String?
+  path       String
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
 
   @@map("videos")
 }

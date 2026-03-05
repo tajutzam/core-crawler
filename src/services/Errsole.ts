@@ -4,6 +4,11 @@ import ErrsolePostgres from "errsole-postgres";
 export const errsole = Errsole;
 
 export const initializeErrsole = () => {
+
+    if (process.env.NODE_ENV === "test") {
+        return;
+    }
+
     errsole.initialize({
         storage: new ErrsolePostgres({
             host: process.env.DB_HOST,
