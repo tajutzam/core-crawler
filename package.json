@@ -22,7 +22,8 @@
         "make:seeder": "tsx ./src/commands/MakeSeeder.ts",
         "prettier": "prettier --write ./**/*.ts",
         "prepare": "husky",
-        "test": "cross-env NODE_ENV=test jest"
+        "test": "cross-env NODE_ENV=test jest",
+        "make:test": "tsx ./src/commands/MakeTest.ts"
     },
     "keywords": [],
     "author": "Pramudya Wibowo",

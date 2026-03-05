@@ -1,7 +1,7 @@
 import Controller from "./Controller";
 import type { Request, Response } from "express";
 import type { Router } from "express";
-import { hashPassword } from "@helpers/Bcrypt";
+import { comparePassword, hashPassword } from "@helpers/Bcrypt";
 import { formatPhonenumber } from "@helpers/Formatter";
 import { getRefreshToken, getAccessToken, verifyRefreshToken } from "@helpers/Jwt";
 import { generateOtp, sendOtp, verifyOtp, checkThrottle, checkDailyLimit } from "@helpers/Otp";
@@ -39,11 +39,14 @@ class AuthController extends Controller {
                 Joi.object({
                     name: Joi.string().required(),
                     phonenumber: Joi.string().required(),
+                    username: Joi.string().required(),
+                    email: Joi.string().required(),
+                    password: Joi.string().required()
                 })
             );
             if (validationErrors) return super.badRequest(res, validationErrors);
 
-            const { name, phonenumber } = req.body;
+            const { name, phonenumber, username, email, password } = req.body;
 
             const userExists = await prisma.user.findFirst({
                 where: {
@@ -56,7 +59,9 @@ class AuthController extends Controller {
                 data: {
                     name: name,
                     phonenumber: formatPhonenumber(phonenumber),
-                    password: await hashPassword("12345678"),
+                    password: await hashPassword(password),
+                    username: username,
+                    email: email
                 },
             });
 
@@ -75,29 +80,53 @@ class AuthController extends Controller {
             const validationErrors = await joiValidate(
                 req,
                 Joi.object({
-                    phonenumber: Joi.string().required(),
+                    password: Joi.string().required(),
+                    username: Joi.string().required(),
                 })
             );
+
             if (validationErrors) return super.badRequest(res, validationErrors);
 
-            const { phonenumber } = req.body;
+            const { password, username } = req.body;
+
             const user = await prisma.user.findFirst({
                 where: {
-                    phonenumber: formatPhonenumber(phonenumber),
+                    OR: [{ name: username }, { email: username }],
                 },
             });
-            if (!user) return super.notFound(res, "User Not Found");
 
-            if (await checkDailyLimit(user.phonenumber, "login")) return super.badRequest(res, "Batas percobaan harian telah tercapai");
+            if (!user) {
+                return super.unauthorized(res, null, 'invalid credentials')
+            }
 
-            const { throttling, remaining } = await checkThrottle(user.phonenumber, "login");
-            if (throttling) return super.badRequest(res, `Batas percobaan telah tercapai, silahkan coba lagi dalam ${remaining} detik`);
+            const isMatch = await comparePassword(password, user.password)
 
-            const otp = generateOtp();
-            sendOtp(user.phonenumber, otp, "login");
 
-            return super.success(res, { otp: otp });
-        } catch (error: any) {
+            if (!isMatch) {
+                return super.unauthorized(res, 'invalid credentials')
+            }
+
+
+            const refreshToken = getRefreshToken({ phonenumber: user.phonenumber! });
+            const accessToken = getAccessToken({ phonenumber: user.phonenumber! });
+
+            await prisma.token.create({
+                data: {
+                    user: {
+                        connect: {
+                            id: user.id,
+                        },
+                    },
+                    accessToken,
+                    refreshToken,
+                },
+            });
+
+            return super.success(res, {
+                accessToken,
+                refreshToken,
+            });
+        } catch (error) {
             console.error(error);
             return super.error(res);
         }

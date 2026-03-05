@@ -14,6 +14,9 @@ module.exports = {
         "^@resources/(.*)$": "<rootDir>/src/resources/$1",
         "^@services/(.*)$": "<rootDir>/src/services/$1",
         "^@utils/(.*)$": "<rootDir>/src/utils/$1",
-        "^@prisma/(.*)$": "<rootDir>/prisma/generated/$1",
+
+        "^@prisma/client$": "<rootDir>/prisma/generated/client",
+
+        "^@prisma/client/(.*)$": "<rootDir>/prisma/generated/client/$1",
     },
 };

@@ -84,6 +84,8 @@ model User {
   password    String
   created_at  DateTime @default(now())
   updated_at  DateTime @default(now())
+  username    String   @unique
+  email       String 
 
   otps             Otp[]
   Tokens           Token[]
