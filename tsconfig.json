@@ -11,7 +11,8 @@
             "@resources/*": ["resources/*"],
             "@services/*": ["services/*"],
             "@prisma/*": ["../prisma/generated/*"],
-            "@utils/*": ["utils/*"]
+            "@utils/*": ["utils/*"],
+            "@routes/*": ["routes/*"]
         },
         "outDir": "./build",
         "esModuleInterop": true,

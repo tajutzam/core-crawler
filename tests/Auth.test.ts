@@ -1,5 +1,6 @@
 import request from "supertest";
 import App from "../src/app";
+import { string } from "joi";
 
 describe("AUTH TEST", () => {
     let app: App;
@@ -8,30 +9,38 @@ describe("AUTH TEST", () => {
         app = new App(0);
     });
 
-    it("should return 200 for valid login credentials", async () => {
+    it("should return 401 for invalid credentials", async () => {
         const payload = {
-            username: "admin",
-            password: "password123"
+            username: "admin1112312",
+            password: "salah12312312"
         };
 
         const res = await request(app.app)
-            .post("/login")
+            .post("/api/v1/login")
             .send(payload)
             .set("Accept", "application/json");
 
         expect(res.status).toBe(401);
+        expect(res.body).toMatchObject({
+            status: 401,
+            message: expect.any(String)
+        })
     });
 
-    it("should return 400 or 401 for empty credentials", async () => {
+    it("should return 400  for bad req", async () => {
         const res = await request(app.app)
-            .post("/login")
+            .post("/api/v1/login")
             .send({
                 username: "",
                 password: ""
             });
 
         expect(res.status).toBe(400);
+        expect(res.body).toMatchObject({
+            status: 400,
+            message: expect.any(String),
+            data: expect.anything()
+        })
     });
 
-    // TODO: Add more test cases for Auth
 });
