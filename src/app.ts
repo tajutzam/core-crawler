@@ -12,6 +12,9 @@ import compression from "compression";
 import helmet from "helmet";
 import path from "path";
 import Routes from "@routes/index";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yamljs";
+import SwaggerParser from "@apidevtools/swagger-parser";
 
 class App {
 
@@ -24,8 +27,29 @@ class App {
         this.app = express();
         this.server = http.createServer(this.app);
         this.port = port;
+
         this.middlewares();
+    }
+
+    public async bootstrap() {
+        await this.initDocumentations();
         this.routes();
+    }
+
+
+    public async initDocumentations() {
+        try {
+            const api = await SwaggerParser.bundle(
+                path.join(process.cwd(), "src/docs/openapi.yaml")
+            );
+
+            this.app.use("/docs", swaggerUi.serve, swaggerUi.setup(api));
+
+            console.log(`Swagger running at http://localhost:${this.port}/docs`);
+
+        } catch (error) {
+            console.error("Swagger init error:", error);
+        }
     }
 
     public middlewares(): void {
@@ -92,7 +116,7 @@ class App {
         // insert routes here
 
         this.app.use("/api", Routes);
-        
+
         // Handle unknown routes (catch-all route)
         const notFoundHandler: RequestHandler = (_req: Request, res: Response, _next: NextFunction): void => {
             res.status(404).json({
@@ -106,6 +130,11 @@ class App {
     }
 
     public async listen(): Promise<void> {
+
+        await this.bootstrap();
+
+
+
         this.server.listen(this.port, async () => {
             console.log(`App running on port: ${this.port}`);
 
