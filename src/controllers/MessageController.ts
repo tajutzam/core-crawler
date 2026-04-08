@@ -1,6 +1,5 @@
 import Controller from "./Controller";
-import type { Request, Response } from "express";
-import  type { Router } from "express";
+import type { Request, Response, Router } from "express";
 import { prisma } from "@helpers/Prisma";
 import { SocketService } from "@services/Socket";
 import { autobind } from "@utils/Autobind";
@@ -10,7 +9,6 @@ import { saveFile } from "@helpers/File";
 import { getCache } from "@helpers/Cache";
 
 class MessageController extends Controller {
-
     constructor() {
         super();
         autobind(this);
@@ -32,9 +30,14 @@ class MessageController extends Controller {
     public async contactIndex(req: Request, res: Response): Promise<Response> {
         try {
             const { page = 1, perPage = 10 } = req.query;
+            
+            const parsedPage = parseInt(page.toString());
+            const parsedPerPage = parseInt(perPage.toString());
+            const skipCount = (parsedPage - 1) * parsedPerPage;
+
             const users = await prisma.user.findMany({
-                skip: page ? (parseInt(page.toString()) - 1) * (perPage ? parseInt(perPage.toString()) : 10) : 0,
-                take: perPage ? parseInt(perPage.toString()) : 10,
+                skip: skipCount,
+                take: parsedPerPage,
                 distinct: ["id"],
                 where: {
                     messagesReceived: {
@@ -46,6 +49,7 @@ class MessageController extends Controller {
                     },
                 },
             });
+
             return super.success(
                 res,
                 users.map((user) => {
@@ -63,16 +67,21 @@ class MessageController extends Controller {
     public async index(req: Request, res: Response): Promise<Response> {
         try {
             const { page = 1, perPage = 10 } = req.query;
-            const { user_id } = req.params;
+            const { user_id: userId } = req.params; // Aliasing ke camelCase
+
+            const parsedPage = parseInt(page.toString());
+            const parsedPerPage = parseInt(perPage.toString());
+            const skipCount = (parsedPage - 1) * parsedPerPage;
+
             const messages = await prisma.message.findMany({
                 where: {
                     OR: [
-                        { sender_id: req.user.id, receiver_id: parseInt(user_id) },
-                        { sender_id: parseInt(user_id), receiver_id: req.user.id },
+                        { sender_id: req.user.id, receiver_id: parseInt(userId) },
+                        { sender_id: parseInt(userId), receiver_id: req.user.id },
                     ],
                 },
-                skip: page ? (parseInt(page.toString()) - 1) * (perPage ? parseInt(perPage.toString()) : 10) : 0,
-                take: perPage ? parseInt(perPage.toString()) : 10,
+                skip: skipCount,
+                take: parsedPerPage,
                 orderBy: {
                     created_at: "asc",
                 },
@@ -86,7 +95,7 @@ class MessageController extends Controller {
 
     public async store(req: Request, res: Response): Promise<Response> {
         try {
-            const { user_id } = req.params;
+            const { user_id: userId } = req.params;
             const validationErrors = await joiValidate(
                 req,
                 Joi.object({
@@ -96,9 +105,10 @@ class MessageController extends Controller {
             );
             if (validationErrors) return super.badRequest(res, validationErrors);
 
+            let processedMedias:any[] = [];
             if (req.body.medias && req.body.medias.length > 0) {
                 const files = req.body.medias as Express.Multer.File[];
-                req.body.medias = await Promise.all(
+                processedMedias = await Promise.all(
                     files.map(async (file) => {
                         const savedFile = await saveFile(file, "messages");
                         return {
@@ -114,11 +124,11 @@ class MessageController extends Controller {
             const message = await prisma.message.create({
                 data: {
                     sender_id: req.user.id,
-                    receiver_id: parseInt(user_id),
+                    receiver_id: parseInt(userId),
                     content: req.body.content || null,
-                    medias: req.body.medias
+                    medias: processedMedias.length > 0
                         ? {
-                              create: req.body.medias.map((media: any) => ({
+                              create: processedMedias.map((media) => ({
                                   filename: media.filename,
                                   filepath: media.filepath,
                                   filetype: media.filetype,
@@ -132,7 +142,7 @@ class MessageController extends Controller {
                 },
             });
 
-            const receiverSocketId = (await getCache(`socket:${user_id}`)) as string | null;
+            const receiverSocketId = (await getCache(`socket:${userId}`)) as string | null;
             if (receiverSocketId) {
                 SocketService.getIO().to(receiverSocketId).emit("message", message);
             }
@@ -146,7 +156,7 @@ class MessageController extends Controller {
 
     public async update(req: Request, res: Response): Promise<Response> {
         try {
-            const { user_id, id } = req.params;
+            const { user_id: userId, id } = req.params;
             const validationErrors = await joiValidate(
                 req,
                 Joi.object({
@@ -155,26 +165,11 @@ class MessageController extends Controller {
             );
             if (validationErrors) return super.badRequest(res, validationErrors);
 
-            if (req.body.medias && req.body.medias.length > 0) {
-                const files = req.body.medias as Express.Multer.File[];
-                req.body.medias = await Promise.all(
-                    files.map(async (file) => {
-                        const savedFile = await saveFile(file, "messages");
-                        return {
-                            filename: file.originalname,
-                            filepath: savedFile,
-                            filetype: file.mimetype,
-                            filesize: file.size,
-                        };
-                    })
-                );
-            }
-
             const message = await prisma.message.update({
                 where: {
                     id: parseInt(id),
                     sender_id: req.user.id,
-                    receiver_id: parseInt(user_id),
+                    receiver_id: parseInt(userId),
                     content: {
                         not: null,
                     },
@@ -184,7 +179,7 @@ class MessageController extends Controller {
                 },
             });
 
-            const receiverSocketId = (await getCache(`socket:${user_id}`)) as string | null;
+            const receiverSocketId = (await getCache(`socket:${userId}`)) as string | null;
             if (receiverSocketId) {
                 SocketService.getIO().to(receiverSocketId).emit("message", message);
             }
@@ -198,12 +193,12 @@ class MessageController extends Controller {
 
     public async destroy(req: Request, res: Response): Promise<Response> {
         try {
-            const { user_id, id } = req.params;
+            const { user_id: userId, id } = req.params;
             await prisma.message.delete({
                 where: {
                     id: parseInt(id),
                     sender_id: req.user.id,
-                    receiver_id: parseInt(user_id),
+                    receiver_id: parseInt(userId),
                 },
             });
 

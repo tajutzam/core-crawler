@@ -17,9 +17,9 @@ const createPrismaClient = () => {
         client = new PrismaClient({
             adapter,
             log: [
-                { emit: 'event', level: 'query' },
-                { emit: 'stdout', level: 'error' },
-                { emit: 'stdout', level: 'warn' },
+                { emit: "event", level: "query" },
+                { emit: "stdout", level: "error" },
+                { emit: "stdout", level: "warn" },
             ],
         });
     } else {
@@ -30,14 +30,14 @@ const createPrismaClient = () => {
                 },
             },
             log: [
-                { emit: 'event', level: 'query' },
-                { emit: 'stdout', level: 'error' },
-                { emit: 'stdout', level: 'warn' },
+                { emit: "event", level: "query" },
+                { emit: "stdout", level: "error" },
+                { emit: "stdout", level: "warn" },
             ],
         });
     }
 
-    (client as any).$on('query', (e: any) => {
+    (client as any).$on("query", (e: any) => {
         const threshold = 5000;
         const durationInSeconds = e.duration / 1000;
         const thresholdInSeconds = threshold / 1000;
@@ -59,6 +59,9 @@ if (process.env.NODE_ENV !== "production") {
     globalForPrisma.prisma = prisma;
 }
 
+/**
+ * Memformat objek Date menjadi string dengan timezone Jakarta
+ */
 function formatDatesToJakarta(obj: any) {
     if (obj && typeof obj === "object") {
         for (const key in obj) {
@@ -79,13 +82,14 @@ export async function findManyWithTimezone(model: any, args: any) {
     return result.map(formatDatesToJakarta);
 }
 
-export async function findFirst(model: any, args: any) {
+export async function findFirstWithTimezone(model: any, args: any) {
     const result = await model.findFirst(args);
     if (!result) return null;
     return formatDatesToJakarta(result);
 }
 
-export const IncludeAddress = {
+// Mengubah dari IncludeAddress ke includeAddress (camelCase)
+export const includeAddress = {
     village: {
         include: {
             district: {

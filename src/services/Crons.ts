@@ -6,7 +6,7 @@ import type { ScheduledTask } from "node-cron";
 
 export type CronInstance = {
     task: ScheduledTask;
-    is_running: boolean;
+    isRunning: boolean;
 };
 export const cronInstances = new Map<string, CronInstance>();
 
@@ -108,10 +108,10 @@ export const stopCrons = () => {
     cronInstances.clear();
     console.log("All cron instances stopped.");
 };
-export const updateCronInstanceStatus = (jobUuid: string, is_running: boolean) => {
+export const updateCronInstanceStatus = (jobUuid: string, isRunning: boolean) => {
     const entry = cronInstances.get(jobUuid);
     if (entry) {
-        cronInstances.set(jobUuid, { ...entry, is_running });
+        cronInstances.set(jobUuid, { ...entry, isRunning });
     }
 };
 

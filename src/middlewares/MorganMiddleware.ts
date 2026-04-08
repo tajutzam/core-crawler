@@ -3,17 +3,17 @@ import moment from "moment";
 import fs from "fs";
 import path from "path";
 
-// Create logs directory if it doesn't exist
+// Penamaan variabel menggunakan camelCase
 const logsDir = path.join(__dirname, "../public/storage/logs");
 if (!fs.existsSync(logsDir)) {
     fs.mkdirSync(logsDir, { recursive: true });
 }
 
-// Create a write stream for the log file
-const filename = process.env.NODE_ENV === "production" ? "production.log" : "development.log";
-const accessLogStream = fs.createWriteStream(path.join(logsDir, filename), { flags: "a" });
+// Menentukan nama file log
+const logFilename = process.env.NODE_ENV === "production" ? "production.log" : "development.log";
+const accessLogStream = fs.createWriteStream(path.join(logsDir, logFilename), { flags: "a" });
 
-// Override console methods to write to file
+// Menyimpan console asli dalam camelCase
 const originalConsole = {
     log: console.log,
     error: console.error,
@@ -21,44 +21,50 @@ const originalConsole = {
     info: console.info,
 };
 
-// Function to format log message
+/**
+ * Memformat pesan log dengan timestamp Jakarta/Local
+ */
 const formatLogMessage = (type: string, args: any[]) => {
     const timestamp = moment().format("D/M/Y HH:mm:ss");
-    return `[${timestamp}] [${type}]: ${args.map((arg) => (typeof arg === "object" ? JSON.stringify(arg) : arg)).join(" ")}\n`;
+    const message = args
+        .map((arg) => (typeof arg === "object" ? JSON.stringify(arg) : arg))
+        .join(" ");
+    return `[${timestamp}] [${type}]: ${message}\n`;
 };
 
-// Override console methods
-console.log = (...args) => {
+// Override console methods dengan penanganan yang lebih rapi
+console.log = (...args: any[]) => {
     accessLogStream.write(formatLogMessage("LOG", args));
     originalConsole.log.apply(console, args);
 };
 
-console.error = (...args) => {
+console.error = (...args: any[]) => {
     accessLogStream.write(formatLogMessage("ERROR", args));
     originalConsole.error.apply(console, args);
 };
 
-console.warn = (...args) => {
+console.warn = (...args: any[]) => {
     accessLogStream.write(formatLogMessage("WARN", args));
     originalConsole.warn.apply(console, args);
 };
 
-console.info = (...args) => {
+console.info = (...args: any[]) => {
     accessLogStream.write(formatLogMessage("INFO", args));
     originalConsole.info.apply(console, args);
 };
 
-// Create custom morgan token for date
-morgan.token("date", function () {
+// Custom morgan token
+morgan.token("date", () => {
     return moment().format("D/M/Y HH:mm:ss");
 });
 
-let MorganMiddleware: any;
+let morganMiddleware: any;
 
 if (process.env.NODE_ENV === "test") {
-    MorganMiddleware = (_req: any, _res: any, next: any) => next();
+    // Fungsi dummy untuk testing
+    morganMiddleware = (_req: any, _res: any, next: any) => next();
 } else {
-    MorganMiddleware = morgan(
+    morganMiddleware = morgan(
         process.env.NODE_ENV === "production" ? "combined" : "dev",
         {
             skip: (_req, res) =>
@@ -72,4 +78,5 @@ if (process.env.NODE_ENV === "test") {
         }
     );
 }
-export default MorganMiddleware;
+
+export default morganMiddleware;

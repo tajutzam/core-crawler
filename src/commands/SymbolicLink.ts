@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-const SymbolicLink = async (): Promise<void> => {
+const symbolicLink = async (): Promise<void> => {
     try {
         const buildFolder = path.join(__dirname, "../../build");
         if (fs.existsSync(buildFolder)) {
@@ -59,4 +59,4 @@ const SymbolicLink = async (): Promise<void> => {
     }
 };
 
-SymbolicLink();
+symbolicLink();

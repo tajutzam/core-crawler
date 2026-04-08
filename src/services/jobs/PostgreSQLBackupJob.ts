@@ -1,4 +1,4 @@
-import { PostgresBackup } from "commands/PostgreSQLBackup";
+import { postgresBackup } from "commands/PostgreSQLBackup";
 import moment from "moment-timezone";
 import Queue from "bull";
 
@@ -65,7 +65,7 @@ const initBackupJob = async () => {
 backupQueue.process(async () => {
     
     try {
-        await PostgresBackup();
+        await postgresBackup();
     }
     catch (error) {
         console.error("[POSTGRES BACKUP]: Error during backup job", error);

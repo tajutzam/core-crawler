@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 
-export const ApiKeyMiddleware = (req: Request, res: Response, next: NextFunction): void => {
+export const apiKeyMiddleware = (req: Request, res: Response, next: NextFunction): void => {
     try {
         if (req.path.includes("/public") || req.path.includes("/storage")) {
             return next();
@@ -9,8 +9,8 @@ export const ApiKeyMiddleware = (req: Request, res: Response, next: NextFunction
         const apiKey = req.headers["x-api-key"] as string;
         const validApiKey = process.env.API_KEY;
 
-
-        if (process.env.NODE_ENV === "development" || process.env.NODE_env === 'test') {
+        // Memperbaiki typo NODE_env menjadi NODE_ENV agar konsisten
+        if (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test") {
             return next();
         }
 
@@ -43,4 +43,4 @@ export const ApiKeyMiddleware = (req: Request, res: Response, next: NextFunction
     }
 };
 
-export default ApiKeyMiddleware;
+export default apiKeyMiddleware;

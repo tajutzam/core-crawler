@@ -9,5 +9,23 @@ export default tseslint.config({
         "@typescript-eslint/consistent-type-imports": "error",
         "@typescript-eslint/no-explicit-any": ["off"],
         "@typescript-eslint/no-unused-vars": ["warn", { args: "none" }],
+
+        "@typescript-eslint/naming-convention": [
+            "error",
+            {
+                "selector": ["variable", "function", "parameter"],
+                "format": ["camelCase"],
+                "leadingUnderscore": "allow"
+            },
+            {
+                "selector": "variable",
+                "modifiers": ["const", "global"],
+                "format": ["camelCase", "UPPER_CASE"]
+            },
+            {
+                "selector": "typeLike",
+                "format": ["PascalCase"]
+            }
+        ],
     },
 });

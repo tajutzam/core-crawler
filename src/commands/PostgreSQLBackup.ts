@@ -4,44 +4,44 @@ import path from "path";
 import os from "os";
 import { spawnSync } from "child_process";
 
-export const PostgresBackup = async (): Promise<void> => {
+export const postgresBackup = async (): Promise<void> => {
     try {
         const isWindows = process.platform === "win32";
 
-        const PG_DUMP_PATH =
-            process.env.PG_DUMP_PATH ||
+        const pgDumpPath =
+            process.env.pgDumpPath ||
             (isWindows
                 ? "C:\\Program Files\\PostgreSQL\\16\\bin\\pg_dump.exe"
                 : "/usr/bin/pg_dump");
 
-        const BACKUP_PATH =
-            process.env.DB_BACKUP_PATH ||
+        const backupPath =
+            process.env.DB_backupPath ||
             path.join(__dirname, "../public/storage/backup");
 
-        const DB_NAME = process.env.DB_DATABASE;
-        const DB_USER = process.env.DB_USER;
-        const DB_PASSWORD = process.env.DB_PASSWORD;
-        const DB_HOST = process.env.DB_HOST || "127.0.0.1";
-        const DB_PORT = process.env.DB_PORT || "5432";
+        const dbName = process.env.DB_DATABASE;
+        const dbUser = process.env.DB_USER;
+        const dbPassword = process.env.DB_PASSWORD;
+        const dbHost = process.env.DB_HOST || "127.0.0.1";
+        const dbPort = process.env.DB_PORT || "5432";
 
-        const FORMAT = process.env.DB_BACKUP_FORMAT || "c"; // c | p
-        const RETENTION_DAYS = Number(process.env.DB_BACKUP_RETENTION_DAYS || 7);
+        const format = process.env.DB_BACKUP_FORMAT || "c"; // c | p
+        const retentionDays = Number(process.env.DB_BACKUP_RETENTION_DAYS || 7);
 
         /* ================= VALIDATION ================= */
 
-        if (!DB_NAME || !DB_USER) {
-            console.log("DB_NAME :", DB_NAME, "DB_USER :", DB_USER);
-            console.error("DB_DATABASE dan DB_USER wajib di-set");
+        if (!dbName || !dbUser) {
+            console.log("dbName :", dbName, "dbUser :", dbUser);
+            console.error("DB_DATABASE dan dbUser wajib di-set");
             process.exit(1);
         }
 
-        if (!fs.existsSync(PG_DUMP_PATH)) {
-            console.error(`pg_dump tidak ditemukan di: ${PG_DUMP_PATH}`);
+        if (!fs.existsSync(pgDumpPath)) {
+            console.error(`pg_dump tidak ditemukan di: ${pgDumpPath}`);
             process.exit(1);
         }
 
-        if (!fs.existsSync(BACKUP_PATH)) {
-            fs.mkdirSync(BACKUP_PATH, { recursive: true });
+        if (!fs.existsSync(backupPath)) {
+            fs.mkdirSync(backupPath, { recursive: true });
         }
 
         /* ================= FILE NAME ================= */
@@ -51,9 +51,9 @@ export const PostgresBackup = async (): Promise<void> => {
             .replace(/[-:.TZ]/g, "")
             .slice(0, 14);
 
-        const extension = FORMAT === "c" ? ".backup" : ".sql";
-        const filename = `dump-${DB_NAME}-${timestamp}${extension}`;
-        const filePath = path.join(BACKUP_PATH, filename);
+        const extension = format === "c" ? ".backup" : ".sql";
+        const filename = `dump-${dbName}-${timestamp}${extension}`;
+        const filePath = path.join(backupPath, filename);
 
         /* ================= PGPASS ================= */
 
@@ -62,7 +62,7 @@ export const PostgresBackup = async (): Promise<void> => {
 
         fs.writeFileSync(
             pgpassFile,
-            `${DB_HOST}:${DB_PORT}:${DB_NAME}:${DB_USER}:${DB_PASSWORD ?? ""}\n`
+            `${dbHost}:${dbPort}:${dbName}:${dbUser}:${dbPassword ?? ""}\n`
         );
         fs.chmodSync(pgpassFile, 0o600);
 
@@ -70,17 +70,17 @@ export const PostgresBackup = async (): Promise<void> => {
 
         try {
             const args = [
-                "-h", DB_HOST,
-                "-p", String(DB_PORT),
-                "-U", DB_USER,
-                "-d", DB_NAME,
-                "-F", FORMAT,
+                "-h", dbHost,
+                "-p", String(dbPort),
+                "-U", dbUser,
+                "-d", dbName,
+                "-F", format,
                 "-Z", "9",
                 "-f", filePath,
                 "-v",
             ];
 
-            const result = spawnSync(PG_DUMP_PATH, args, {
+            const result = spawnSync(pgDumpPath, args, {
                 stdio: "inherit",
                 shell: false,
                 windowsHide: true,
@@ -102,14 +102,14 @@ export const PostgresBackup = async (): Promise<void> => {
         /* ================= RETENTION ================= */
 
         const now = Date.now();
-        const maxAge = RETENTION_DAYS * 24 * 60 * 60 * 1000;
+        const maxAge = retentionDays * 24 * 60 * 60 * 1000;
 
-        const files = fs.readdirSync(BACKUP_PATH);
+        const files = fs.readdirSync(backupPath);
 
         for (const file of files) {
             if (!file.endsWith(".sql") && !file.endsWith(".backup")) continue;
 
-            const fullPath = path.join(BACKUP_PATH, file);
+            const fullPath = path.join(backupPath, file);
             const stat = fs.statSync(fullPath);
 
             if (now - stat.mtimeMs > maxAge) {

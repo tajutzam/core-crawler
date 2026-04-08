@@ -1,5 +1,4 @@
-import type { Request, Response } from "express";
-import type { Router } from "express";
+import type { Request, Response, Router } from "express";
 import Controller from "./Controller";
 import { ArticleResource } from "@resources/index";
 import { deleteFile, saveFile } from "@helpers/File";
@@ -11,7 +10,6 @@ import Joi from "joi";
 import { autobind } from "@utils/Autobind";
 
 class ArticleController extends Controller {
-
     constructor() {
         super();
         autobind(this);
@@ -32,19 +30,30 @@ class ArticleController extends Controller {
 
     private async index(req: Request, res: Response) {
         try {
-            const { page = 1, perPage = 10, search = "", all = "false", orderby = "id", order = "desc", category_slug, category_id } = req.query;
+            const { 
+                page = 1, 
+                perPage = 10, 
+                search = "", 
+                all = "false", 
+                orderby = "id", 
+                order = "desc", 
+                category_slug: categorySlug, // Aliasing ke camelCase
+                category_id: categoryId 
+            } = req.query;
 
             const filters: any = {
                 title: { contains: search.toString(), mode: "insensitive" },
                 content: { contains: search.toString(), mode: "insensitive" },
             };
 
-            if (category_slug) {
-                const category = await prisma.articleCategory.findUnique({ where: { slug: category_slug.toString() } });
+            if (categorySlug) {
+                const category = await prisma.articleCategory.findUnique({ 
+                    where: { slug: categorySlug.toString() } 
+                });
                 if (!category) return super.notFound(res, "Category not found");
                 filters.category_id = category.id;
-            } else if (category_id) {
-                filters.category_id = +category_id;
+            } else if (categoryId) {
+                filters.category_id = +categoryId;
             }
 
             const articles = await prisma.article.findMany({
@@ -86,7 +95,7 @@ class ArticleController extends Controller {
 
     private async store(req: Request, res: Response) {
         try {
-            const { title, content, category_id } = req.body;
+            const { title, content, category_id: categoryId } = req.body;
 
             const validationErrors = await joiValidate(
                 req,
@@ -118,7 +127,7 @@ class ArticleController extends Controller {
                     title,
                     content,
                     slug: slugTitle,
-                    category_id: +category_id,
+                    category_id: +categoryId,
                     user_id: +req.user.id,
                     images: { createMany: { data: images.map((path) => ({ path })) } },
                 },
@@ -135,7 +144,7 @@ class ArticleController extends Controller {
     private async update(req: Request, res: Response) {
         try {
             const { parameter } = req.params;
-            const { title, content, category_id } = req.body;
+            const { title, content, category_id: categoryId } = req.body;
 
             const article = await prisma.article.findFirst({
                 where: {
@@ -157,7 +166,7 @@ class ArticleController extends Controller {
                 data: {
                     ...(title && { title }),
                     ...(content && { content }),
-                    ...(category_id && { category_id: +category_id }),
+                    ...(categoryId && { category_id: +categoryId }),
                     images: { createMany: { data: images.map((path) => ({ path })) } },
                 },
                 include: { images: true, category: true },

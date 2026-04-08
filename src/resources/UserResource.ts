@@ -1,21 +1,21 @@
 import type { User } from "@prisma/client";
 
 export default class UserResource {
-    collection(Users: User[]): object[] {
-        return Users.map((User) => {
-            return this.transform(User);
+    collection(users: User[]): object[] {
+        return users.map((user) => {
+            return this.transform(user);
         });
     }
 
-    get(User: User): object {
-        return this.transform(User);
+    get(user: User): object {
+        return this.transform(user);
     }
 
-    transform(User: User): object {
+    transform(user: User): object {
         return {
-            id: User.id,
-            name: User.name,
-            phonenumber: User.phonenumber,
+            id: user.id,
+            name: user.name,
+            phonenumber: user.phonenumber,
         };
     }
 }
