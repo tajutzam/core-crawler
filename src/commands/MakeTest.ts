@@ -30,8 +30,9 @@ import App from "../src/app";
 describe("${name.toUpperCase()} TEST", () => {
     let app: App;
 
-    beforeAll(() => {
+    beforeAll( async () => {
         app = new App(0);
+        app.bostrap()
     });
 
     it("should return 404 for unknown route", async () => {

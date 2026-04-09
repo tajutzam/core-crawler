@@ -20,6 +20,7 @@
         "generate": "prisma generate",
         "seed": "tsx ./prisma/seeders/DatabaseSeeder.ts",
         "make:seeder": "tsx ./src/commands/MakeSeeder.ts",
+        "make:controller": "tsx ./src/commands/MakeController.ts",
         "prettier": "prettier --write ./**/*.ts",
         "prepare": "husky",
         "test": "cross-env NODE_ENV=test jest",

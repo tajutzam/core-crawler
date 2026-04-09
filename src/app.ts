@@ -17,7 +17,6 @@ import YAML from "yamljs";
 import SwaggerParser from "@apidevtools/swagger-parser";
 
 class App {
-
     public app: Application;
     public port: number;
     public server: http.Server;
@@ -36,17 +35,18 @@ class App {
         this.routes();
     }
 
-
     public async initDocumentations() {
         try {
-            const api = await SwaggerParser.bundle(
-                path.join(process.cwd(), "src/docs/openapi.yaml")
-            );
+            const api = await SwaggerParser.bundle(path.join(process.cwd(), "src/docs/openapi.yaml"));
 
-            this.app.use("/docs", swaggerUi.serve, swaggerUi.setup(api));
+            const swaggerOptions = {
+                swaggerOptions: {
+                    persistAuthorization: true,
+                },
+            };
 
+            this.app.use("/docs", swaggerUi.serve, swaggerUi.setup(api, swaggerOptions));
             console.log(`Swagger running at http://localhost:${this.port}/docs`);
-
         } catch (error) {
             console.error("Swagger init error:", error);
         }
@@ -67,31 +67,26 @@ class App {
         this.app.use(express.urlencoded({ extended: true }));
         this.app.use(compression());
 
-        this.app.use(
-            helmet({
-                crossOriginResourcePolicy: false,
-                crossOriginEmbedderPolicy: false,
-            })
-        );
-
-        if (process.env.NODE_ENV != "test") {
+        if (process.env.NODE_ENV != "development") {
             this.app.use(
-                "/storage",
-                express.static(
-                    process.env.STORAGE_PATH ||
-                    path.join(__dirname, "public/storage/media")
-                )
+                helmet({
+                    crossOriginResourcePolicy: false,
+                    crossOriginEmbedderPolicy: false
+                })
             );
         }
-    }
 
+        if (process.env.NODE_ENV != "test") {
+            this.app.use("/storage", express.static(process.env.STORAGE_PATH || path.join(__dirname, "public/storage/media")));
+        }
+    }
 
     private setupCors() {
         const rawOrigins = process.env.CORS_ORIGINS || "";
         const allowedOrigins = rawOrigins
             .split(",")
-            .map(o => o.trim())
-            .filter(o => o.length > 0);
+            .map((o) => o.trim())
+            .filter((o) => o.length > 0);
 
         console.log("Allowed CORS Origins:", allowedOrigins);
 
@@ -107,7 +102,7 @@ class App {
                     console.warn("CORS blocked for origin:", origin);
                     return callback(new Error("Not allowed by CORS"));
                 },
-                credentials: true
+                credentials: true,
             })
         );
     }
@@ -130,17 +125,14 @@ class App {
     }
 
     public async listen(): Promise<void> {
-
         await this.bootstrap();
-
-
 
         this.server.listen(this.port, async () => {
             console.log(`App running on port: ${this.port}`);
 
             try {
                 await prisma.$connect();
-                if (process.env.NODE_ENV != 'test') {
+                if (process.env.NODE_ENV != "test") {
                     SocketService.init(this.server);
 
                     const isPrimaryInstance =
@@ -199,5 +191,4 @@ class App {
     }
 }
 
-
-export default App
+export default App;

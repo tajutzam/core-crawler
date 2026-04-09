@@ -5,8 +5,9 @@ import { string } from "joi";
 describe("AUTH TEST", () => {
     let app: App;
 
-    beforeAll(() => {
+    beforeAll( async () => {
         app = new App(0);
+        await app.bootstrap()
     });
 
     it("should return 401 for invalid credentials", async () => {
