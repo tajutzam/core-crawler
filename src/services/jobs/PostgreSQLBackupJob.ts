@@ -65,6 +65,7 @@ const initBackupJob = async () => {
 backupQueue.process(async () => {
     
     try {
+
         await postgresBackup();
     }
     catch (error) {

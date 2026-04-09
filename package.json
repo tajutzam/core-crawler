@@ -107,8 +107,9 @@
             "jws": "4.0.1",
             "axios": "1.13.5",
             "minimatch": "10.2.3",
-            "lodash": "4.17.23",
-            "diff": "4.0.4"
+            "lodash": "4.18.1",
+            "diff": "4.0.4",
+            "socket.io-parser" : "3.3.5"
         },
         "onlyBuiltDependencies": [
             "@ffmpeg-installer/darwin-arm64",
