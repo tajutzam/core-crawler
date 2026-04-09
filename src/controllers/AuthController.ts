@@ -4,7 +4,7 @@ import type { Router } from "express";
 import { comparePassword, hashPassword } from "@helpers/Bcrypt";
 import { formatPhonenumber } from "@helpers/Formatter";
 import { getRefreshToken, getAccessToken, verifyRefreshToken } from "@helpers/Jwt";
-import { generateOtp, sendOtp, verifyOtp, checkThrottle, checkDailyLimit } from "@helpers/Otp";
+import { generateOtp, sendOtp, verifyOtp} from "@helpers/Otp";
 import { AuthMiddleware } from "../middlewares";
 import { UserResource } from "@resources/index";
 import { prisma } from "@helpers/Prisma";

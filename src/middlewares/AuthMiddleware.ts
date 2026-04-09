@@ -17,6 +17,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
         try {
             decoded = verifyAccessToken(token);
         } catch (error) {
+            console.log(error)
             return res.status(401).json({
                 data: null,
                 message: "expired_token",

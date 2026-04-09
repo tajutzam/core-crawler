@@ -6,14 +6,13 @@ import { initCronLeader } from "@services/Crons";
 import { prisma } from "@helpers/Prisma";
 import { errsole, initializeErrsole } from "@services/Errsole";
 import { SocketService } from "@services/Socket";
-import { ApiKeyMiddleware, MulterMiddleware, MorganMiddleware, AuthMiddleware } from "@middlewares/index";
+import { ApiKeyMiddleware, MulterMiddleware, MorganMiddleware } from "@middlewares/index";
 import cors from "cors";
 import compression from "compression";
 import helmet from "helmet";
 import path from "path";
 import Routes from "@routes/index";
 import swaggerUi from "swagger-ui-express";
-import YAML from "yamljs";
 import SwaggerParser from "@apidevtools/swagger-parser";
 
 class App {
