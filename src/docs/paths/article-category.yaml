@@ -1,0 +1,154 @@
+collection:
+  get:
+    tags:
+      - Article Category
+    summary: Get all article categories
+    parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: perPage
+        in: query
+        schema:
+          type: integer
+          default: 10
+      - name: search
+        in: query
+        schema:
+          type: string
+      - name: all
+        in: query
+        schema:
+          type: string
+          enum: [true, false]
+          default: false
+      - name: orderby
+        in: query
+        schema:
+          type: string
+          default: id
+      - name: order
+        in: query
+        schema:
+          type: string
+          enum: [asc, desc]
+          default: desc
+    responses:
+      "200":
+        description: A list of article categories
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/ArticleCategory"
+
+  post:
+    tags:
+      - Article Category
+    summary: Create a new article category
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+            properties:
+              name:
+                type: string
+                example: Technology
+    responses:
+      "201":
+        description: Category created successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: "#/components/schemas/ArticleCategory"
+
+# Kelompok 2: Untuk URL /article-categories/{parameter}
+item:
+  get:
+    tags:
+      - Article Category
+    summary: Get a specific category
+    parameters:
+      - name: parameter
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Success
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: "#/components/schemas/ArticleCategory" }
+
+  delete:
+    tags:
+      - Article Category
+    summary: Delete a category
+    parameters:
+      - name: parameter
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Deleted
+
+# Kelompok 3: Khusus Update (karena pake :id)
+update:
+  put:
+    tags:
+      - Article Category
+    summary: Update a category
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name: { type: string }
+    responses:
+      "200":
+        description: Updated
+
+components:
+  schemas:
+    ArticleCategory:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        slug: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

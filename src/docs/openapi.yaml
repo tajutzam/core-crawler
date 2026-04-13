@@ -1,5 +1,21 @@
 openapi: 3.0.3
 
+components:
+  securitySchemes:
+    bearerAuth:        
+      type: http
+      scheme: bearer
+      bearerFormat: JWT  
+    apiKeyAuth:            
+      type: apiKey
+      in: header           
+      name: X-API-KEY   
+
+security:
+  - bearerAuth: []   
+  - apiKeyAuth: []
+
+
 info:
   title: Socialens API
   version: 1.0.0
@@ -17,3 +33,11 @@ paths:
     $ref: "./paths/auth.yaml#/login"
   /register:
     $ref: "./paths/auth.yaml#/register"
+  /article-categories:
+    $ref: "./paths/article-category.yaml#/collection"
+
+  /article-categories/{parameter}:
+    $ref: "./paths/article-category.yaml#/item"
+
+  /article-categories/{id}:
+    $ref: "./paths/article-category.yaml#/update"

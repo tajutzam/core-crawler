@@ -1,21 +1,19 @@
-import type { Request, Response } from "express";
-import type { Router } from "express";
+import type { Request, Response, Router } from "express";
 import Controller from "./Controller";
-import { prisma } from "@helpers/Prisma";
 import { joiValidate } from "@helpers/Joi";
 import Joi from "joi";
 import { autobind } from "@utils/Autobind";
+import { prisma } from "@helpers/Prisma";
+import ArticleCategoryService from "@services/ArticleCategoryService";
 
 class ArticleCategoryController extends Controller {
+    private service: ArticleCategoryService;
 
     constructor() {
         super();
+        this.service = new ArticleCategoryService();
         autobind(this);
         this.routes();
-    }
-
-    public getRouter(): Router {
-        return this.router;
     }
 
     public routes(): void {
@@ -37,129 +35,66 @@ class ArticleCategoryController extends Controller {
                 order: Joi.string().valid("asc", "desc").optional(),
             });
 
-            const validationErrors = await joiValidate(req, schema);
-            if (validationErrors) return super.badRequest(res, validationErrors);
+            const errors = await joiValidate(req, schema);
+            if (errors) return super.badRequest(res, errors);
 
-            const { page = 1, perPage = 10, search = "", all = "false", orderby = "id", order = "desc" } = req.query;
-
-            const filters: any = {
-                name: { contains: search.toString(), mode: "insensitive" },
-            };
-
-            const categories = await prisma.articleCategory.findMany({
-                where: filters,
-                orderBy: { [orderby.toString()]: order.toString().toLowerCase() },
-                ...(all === "true" ? {} : { skip: (+page - 1) * +perPage, take: +perPage }),
-            });
-
+            const categories = await this.service.findAll(req.query);
             return super.success(res, categories);
         } catch (error: any) {
-            console.error(error);
-            return super.error(res);
+            return super.error(res, error.message);
         }
     }
 
     private async show(req: Request, res: Response) {
         try {
-            const { parameter } = req.params;
-            const category = await prisma.articleCategory.findFirst({
-                where: {
-                    OR: [{ id: isNaN(+parameter) ? undefined : +parameter }, { slug: parameter }],
-                },
-            });
-
-            if (!category) return super.notFound(res, "Category not found");
-
+            const category = await this.service.findOne(req.params.parameter);
             return super.success(res, category);
         } catch (error: any) {
-            console.error(error);
-            return super.error(res);
+            return super.error(res, error.message, error.statusCode || 500);
         }
     }
 
     private async store(req: Request, res: Response) {
         try {
-            const schema = Joi.object({
-                name: Joi.string().required(),
+            const schema = Joi.object({ name: Joi.string().required() });
+            const errors = await joiValidate(req, schema, { 
+                name: { prisma, model: "articleCategory", field: "name", type: "unique" } 
             });
+            if (errors) return super.badRequest(res, errors);
 
-            const validationErrors = await joiValidate(req, schema, { name: { prisma, model: "articleCategory", field: "name", type: "unique" } });
-            if (validationErrors) return super.badRequest(res, validationErrors);
-
-            const { name } = req.body;
-            const slugName = name.toLowerCase().replace(/\s+/g, "-");
-            const category = await prisma.articleCategory.create({
-                data: {
-                    name,
-                    slug: slugName,
-                },
-            });
-
+            const category = await this.service.create(req.body);
             return super.success(res, category);
         } catch (error: any) {
-            console.error(error);
-            return super.error(res);
+            return super.error(res, error.message);
         }
     }
 
     private async update(req: Request, res: Response) {
         try {
             const { id } = req.params;
-
-            const schema = Joi.object({
-                name: Joi.string().optional(),
-            });
-
-            const validationErrors = await joiValidate(req, schema, {
+            const schema = Joi.object({ name: Joi.string().optional() });
+            const errors = await joiValidate(req, schema, {
                 name: { prisma, model: "articleCategory", field: "name", type: "unique", exceptId: +id },
             });
-            if (validationErrors) return super.badRequest(res, validationErrors);
+            if (errors) return super.badRequest(res, errors);
 
-            const { name } = req.body;
-
-            const category = await prisma.articleCategory.findFirst({
-                where: {
-                    id: +id,
-                },
-            });
-
-            if (!category) return super.notFound(res, "Category not found");
-
-            const updatedCategory = await prisma.articleCategory.update({
-                where: { id: category.id },
-                data: {
-                    ...(name && { name, slug: name.toLowerCase().replace(/\s+/g, "-") }),
-                },
-            });
-
-            return super.success(res, updatedCategory);
+            const updated = await this.service.update(+id, req.body);
+            return super.success(res, updated);
         } catch (error: any) {
-            console.error(error);
-            return super.error(res);
+            return super.error(res, error.message, error.statusCode || 500);
         }
     }
 
     private async destroy(req: Request, res: Response) {
         try {
-            const { parameter } = req.params;
-            const category = await prisma.articleCategory.findFirst({
-                where: {
-                    OR: [{ id: isNaN(+parameter) ? undefined : +parameter }, { slug: parameter }],
-                },
-            });
-
-            if (!category) return super.notFound(res, "Category not found");
-
-            await prisma.articleCategory.delete({ where: { id: category.id } });
-
+            await this.service.delete(req.params.parameter);
             return super.success(res, "Category deleted successfully");
         } catch (error: any) {
-            console.error(error);
-            return super.error(res);
+            return super.error(res, error.message, error.statusCode || 500);
         }
     }
+
+    public getRouter(): Router { return this.router; }
 }
 
-const articleCategoryController = new ArticleCategoryController();
-export default articleCategoryController.getRouter();
-export { ArticleCategoryController };
+export default new ArticleCategoryController().getRouter();
