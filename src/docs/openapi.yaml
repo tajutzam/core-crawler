@@ -41,3 +41,9 @@ paths:
 
   /article-categories/{id}:
     $ref: "./paths/article-category.yaml#/update"
+
+  /articles:
+    $ref: "./paths/article.yaml#/collection"
+  
+  /articles/{parameter}:
+    $ref: "./paths/article.yaml#/item"

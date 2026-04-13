@@ -41,6 +41,7 @@ class App {
             const swaggerOptions = {
                 swaggerOptions: {
                     persistAuthorization: true,
+                    
                 },
             };
 

@@ -1,0 +1,156 @@
+collection:
+  get:
+    tags:
+      - Article
+    summary: Get all articles
+    
+    parameters:
+      - name: page
+        in: query
+        schema: { type: integer, default: 1 }
+      - name: perPage
+        in: query
+        schema: { type: integer, default: 10 }
+      - name: search
+        in: query
+        description: Search in title or content
+        schema: { type: string }
+      - name: category_slug
+        in: query
+        schema: { type: string }
+      - name: category_id
+        in: query
+        schema: { type: integer }
+      - name: orderby
+        in: query
+        schema: { type: string, default: id }
+      - name: order
+        in: query
+        schema: { type: string, enum: [asc, desc], default: desc }
+    responses:
+      "200":
+        description: List of articles
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean, example: true }
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Article"
+
+  post:
+    tags:
+      - Article
+    summary: Create a new article with images
+   
+    requestBody:
+      required: true
+      content:
+        multipart/form-data: # Penting untuk Upload File
+          schema:
+            type: object
+            required:
+              - title
+              - content
+              - category_id
+            properties:
+              title:
+                type: string
+                example: "Tips Belajar Microservices"
+              content:
+                type: string
+                example: "Langkah pertama adalah memahami Docker..."
+              category_id:
+                type: integer
+                example: 1
+              images: # Ini akan jadi input file multiple
+                type: array
+                items:
+                  type: string
+                  format: binary
+    responses:
+      "201":
+        description: Article created
+      "400":
+        description: Validation error
+
+item:
+  get:
+    tags:
+      - Article
+    summary: Get article by ID, Slug, or UUID
+    parameters:
+      - name: parameter
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Success
+  
+  put:
+    tags:
+      - Article
+    summary: Update article
+   
+    parameters:
+      - name: parameter
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            properties:
+              title: { type: string }
+              content: { type: string }
+              category_id: { type: integer }
+              images:
+                type: array
+                items: { type: string, format: binary }
+    responses:
+      "200":
+        description: Updated
+
+  delete:
+    tags:
+      - Article
+    summary: Delete article
+   
+    parameters:
+      - name: parameter
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Deleted
+
+components:
+  schemas:
+    Article:
+      type: object
+      properties:
+        id: { type: integer }
+        uuid: { type: string, format: uuid }
+        title: { type: string }
+        slug: { type: string }
+        content: { type: string }
+        category:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              path: { type: string }
+        createdAt: { type: string, format: date-time }
