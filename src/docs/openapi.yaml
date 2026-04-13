@@ -15,3 +15,5 @@ tags:
 paths:
   /login:
     $ref: "./paths/auth.yaml#/login"
+  /register:
+    $ref: "./paths/auth.yaml#/register"

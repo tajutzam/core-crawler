@@ -12,7 +12,9 @@
             "@services/*": ["services/*"],
             "@prisma/*": ["../prisma/generated/*"],
             "@utils/*": ["utils/*"],
-            "@routes/*": ["routes/*"]
+            "@routes/*": ["routes/*"],
+            "@exceptions/*" : ["exceptions/*"],
+            "@interfaces/*" : ["interfaces/*"]
         },
         "outDir": "./build",
         "esModuleInterop": true,

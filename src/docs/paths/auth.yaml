@@ -35,3 +35,82 @@ login:
                 refreshToken:
                   type: string
                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+
+register:
+  post:
+    tags:
+      - Auth
+    summary: Register a new user
+    description: Create a new account by providing basic profile information and credentials.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - phonenumber
+              - username
+              - email
+              - password
+            properties:
+              name:
+                type: string
+                example: Mohammad Zam
+              phonenumber:
+                type: string
+                example: "08123456789"
+              username:
+                type: string
+                example: zam_dev
+              email:
+                type: string
+                format: email
+                example: zam@example.com
+              password:
+                type: string
+                format: password
+                example: secret123
+                minLength: 6
+    responses:
+      "201":
+        description: User registered successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: object
+                  properties:
+                    user:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 1
+                        name:
+                          type: string
+                        username:
+                          type: string
+                        email:
+                          type: string
+                        phonenumber:
+                          type: string
+      "400":
+        description: Bad Request (Validation error or User already exists)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: false
+                message:
+                  type: string
+                  example: "Ops, user already exists"

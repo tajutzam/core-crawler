@@ -1,27 +1,21 @@
 import Controller from "./Controller";
 import type { Request, Response } from "express";
-import type { Router } from "express";
-import { comparePassword, hashPassword } from "@helpers/Bcrypt";
-import { formatPhonenumber } from "@helpers/Formatter";
-import { getRefreshToken, getAccessToken, verifyRefreshToken } from "@helpers/Jwt";
-import { generateOtp, sendOtp, verifyOtp} from "@helpers/Otp";
 import { AuthMiddleware } from "../middlewares";
 import { UserResource } from "@resources/index";
-import { prisma } from "@helpers/Prisma";
 import Joi from "joi";
 import { joiValidate } from "@helpers/Joi";
 import { autobind } from "@utils/Autobind";
+import AuthService from "@services/AuthService";
+import { prisma } from "@helpers/Prisma";
 
 class AuthController extends Controller {
+    private service: AuthService;
 
     constructor() {
         super();
+        this.service = new AuthService();
         autobind(this);
         this.routes();
-    }
-
-    public getRouter(): Router {
-        return this.router;
     }
 
     public routes(): void {
@@ -32,223 +26,82 @@ class AuthController extends Controller {
         this.router.post("/refresh", this.refreshAccessToken);
     }
 
-    public register = async (req: Request, res: Response): Promise<Response> => {
+    public register = async (req: Request, res: Response) => {
         try {
-            const validationErrors = await joiValidate(
-                req,
-                Joi.object({
-                    name: Joi.string().required(),
-                    phonenumber: Joi.string().required(),
-                    username: Joi.string().required(),
-                    email: Joi.string().required(),
-                    password: Joi.string().required()
-                })
-            );
-            if (validationErrors) return super.badRequest(res, validationErrors);
-
-            const { name, phonenumber, username, email, password } = req.body;
-
-            const userExists = await prisma.user.findFirst({
-                where: {
-                    phonenumber: formatPhonenumber(phonenumber),
-                },
-            });
-            if (userExists) return super.badRequest(res, "Nomor telepon sudah terdaftar");
-
-            const user = await prisma.user.create({
-                data: {
-                    name: name,
-                    phonenumber: formatPhonenumber(phonenumber),
-                    password: await hashPassword(password),
-                    username: username,
-                    email: email
-                },
+            const schema = Joi.object({
+                name: Joi.string().required(),
+                phonenumber: Joi.string().required(),
+                username: Joi.string().required(),
+                email: Joi.string().email().required(),
+                password: Joi.string().min(6).required()
             });
 
-            const otp = generateOtp();
-            sendOtp(user.phonenumber, otp, "login");
+            const errors = await joiValidate(req, schema);
+            if (errors) return super.badRequest(res, errors);
 
-            return super.success(res, { user: new UserResource().get(user), otp: otp });
+            const user = await this.service.register(req.body);
+            return super.success(res, { user: new UserResource().get(user) });
         } catch (error: any) {
-            console.error("Register error:", error.message);
+            return super.error(res, error.message, error.statusCode || 500);
+        }
+    };
+
+    public login = async (req: Request, res: Response) => {
+        try {
+            const schema = Joi.object({
+                username: Joi.string().required(),
+                password: Joi.string().required(),
+            });
+
+            const errors = await joiValidate(req, schema);
+            if (errors) return super.badRequest(res, errors);
+
+            const tokens = await this.service.login(req.body);
+            return super.success(res, tokens);
+        } catch (error: any) {
+            return super.unauthorized(res, null, error.message);
+        }
+    };
+
+    public verifyOtp = async (req: Request, res: Response) => {
+        try {
+            const schema = Joi.object({
+                phonenumber: Joi.string().required(),
+                otp: Joi.string().required(),
+            });
+
+            const errors = await joiValidate(req, schema);
+            if (errors) return super.badRequest(res, errors);
+
+            const tokens = await this.service.verifyOtpLogin(req.body);
+            return super.success(res, tokens);
+        } catch (error: any) {
+            return super.error(res, error.message, error.statusCode || 500);
+        }
+    };
+
+    public refreshAccessToken = async (req: Request, res: Response) => {
+        try {
+            const result = await this.service.refresh(req.body.refreshToken);
+            return super.success(res, result);
+        } catch (error: any) {
+            return super.unauthorized(res, error.message);
+        }
+    };
+
+    public logout = async (req: Request, res: Response) => {
+        try {
+            const { user, token } = req.body; // Dari AuthMiddleware
+            await prisma.token.deleteMany({
+                where: { user_id: user.id, accessToken: token }
+            });
+            return super.success(res, "Logged out successfully");
+        } catch (error: any) {
             return super.error(res);
         }
     };
 
-    public async login(req: Request, res: Response): Promise<Response> {
-        try {
-            const validationErrors = await joiValidate(
-                req,
-                Joi.object({
-                    password: Joi.string().required(),
-                    username: Joi.string().required(),
-                })
-            );
-
-            if (validationErrors) return super.badRequest(res, validationErrors);
-
-            const { password, username } = req.body;
-
-            const user = await prisma.user.findFirst({
-                where: {
-                    OR: [{ name: username }, { email: username }],
-                },
-            });
-
-            if (!user) {
-                return super.unauthorized(res, null, 'invalid credentials')
-            }
-
-            const isMatch = await comparePassword(password, user.password)
-
-
-            if (!isMatch) {
-                return super.unauthorized(res, 'invalid credentials')
-            }
-
-
-            const refreshToken = getRefreshToken({ phonenumber: user.phonenumber! });
-            const accessToken = getAccessToken({ phonenumber: user.phonenumber! });
-
-            await prisma.token.create({
-                data: {
-                    user: {
-                        connect: {
-                            id: user.id,
-                        },
-                    },
-                    accessToken,
-                    refreshToken,
-                },
-            });
-
-            return super.success(res, {
-                accessToken,
-                refreshToken,
-            });
-        } catch (error) {
-            console.error(error);
-            return super.error(res);
-        }
-    }
-
-    public async verifyOtp(req: Request, res: Response): Promise<Response> {
-        try {
-            const validationErrors = await joiValidate(
-                req,
-                Joi.object({
-                    phonenumber: Joi.string().required(),
-                    otp: Joi.string().required(),
-                })
-            );
-            if (validationErrors) return super.badRequest(res, validationErrors);
-
-            const { phonenumber, otp } = req.body;
-
-            const user = await prisma.user.findFirst({
-                where: {
-                    phonenumber: formatPhonenumber(phonenumber),
-                },
-            });
-            if (!user) return super.notFound(res, "User Not Found");
-
-            await verifyOtp(user.id, "login", otp);
-
-            const refreshToken = getRefreshToken({
-                phonenumber: user.phonenumber,
-            });
-
-            const accessToken = getAccessToken({
-                phonenumber: user.phonenumber,
-            });
-
-            await prisma.token.create({
-                data: {
-                    user: {
-                        connect: {
-                            id: user.id,
-                        },
-                    },
-                    accessToken: accessToken,
-                    refreshToken: refreshToken,
-                },
-            });
-
-            return super.success(res, {
-                accessToken,
-                refreshToken,
-            });
-        } catch (error: any) {
-            console.error(error);
-            return super.error(res);
-        }
-    }
-
-    public async logout(req: Request, res: Response): Promise<Response> {
-        try {
-            const { user, token } = req.body;
-            const dbtoken = await prisma.token.findFirst({
-                where: {
-                    user_id: user.id,
-                    accessToken: token,
-                },
-            });
-            if (!dbtoken) return super.notFound(res, "Token Not Found");
-
-            await prisma.token.delete({
-                where: {
-                    id: dbtoken.id,
-                },
-            });
-            return super.success(res);
-        } catch (error: any) {
-            console.error(error);
-            return super.error(res);
-        }
-    }
-
-    public async refreshAccessToken(req: Request, res: Response): Promise<Response> {
-        try {
-            const { refreshToken } = req.body;
-            const decoded = verifyRefreshToken(refreshToken);
-            if (!decoded) return super.unauthorized(res, "Unauthorized");
-
-            const user = await prisma.user.findFirst({
-                where: {
-                    phonenumber: decoded.phonenumber,
-                },
-            });
-            if (!user) return super.unauthorized(res, "Unauthorized");
-
-            const dbtoken = await prisma.token.findFirst({
-                where: {
-                    user_id: user.id,
-                    refreshToken: refreshToken,
-                },
-            });
-            if (!dbtoken) return super.unauthorized(res, "Unauthorized");
-
-            const newAccessToken = getAccessToken({
-                phonenumber: user.phonenumber,
-            });
-
-            await prisma.token.update({
-                where: {
-                    id: dbtoken.id,
-                },
-                data: {
-                    accessToken: newAccessToken,
-                },
-            });
-
-            return super.success(res, {
-                accessToken: newAccessToken,
-            });
-        } catch (error: any) {
-            console.error(error);
-            return super.error(res, "error", error);
-        }
-    }
+    public getRouter() { return this.router; }
 }
 
 export default new AuthController().getRouter();
