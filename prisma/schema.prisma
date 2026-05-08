@@ -93,6 +93,8 @@ model User {
   messagesSent     Message[] @relation("SenderMessages")
   messagesReceived Message[] @relation("ReceiverMessages")
 
+  AuditLogs        AuditLog[]
+
   @@map("users")
 }
 
@@ -210,4 +212,24 @@ model Video {
   updated_at DateTime @default(now())
 
   @@map("videos")
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  model       String  
+  operation   String  
+  record_id   String 
+  
+  old_values  Json?    
+  new_values  Json?   
+  
+  user_id     Int  
+
+  ip_address  String?
+  user_agent  String?
+  User        User     @relation(fields: [user_id], references: [id])
+
+  created_at  DateTime @default(now())
+
+  @@map("audit_logs")
 }
