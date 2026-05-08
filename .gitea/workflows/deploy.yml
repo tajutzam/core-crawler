@@ -85,6 +85,8 @@ jobs:
       SSH_CONFIG: ${{ vars.SSH_CONFIG }}
       GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
       GIT_PAT: ${{ secrets.GIT_PAT }}
+      ORIGINAL_URL: https://src.adsdigitalpartner.co.id/${{ github.repository }}.git
+      AUTH_URL: https://${{ secrets.GIT_USERNAME }}:${{ secrets.GIT_PAT }}@src.adsdigitalpartner.co.id/${{ github.repository }}.git
     steps:
       - name: 🔑 Prepare SSH Key
         run: |
@@ -97,19 +99,19 @@ jobs:
       - name: 🛠️ Deploy ${{ matrix.env }}
         run: |
           ssh ${{ matrix.server }} <<EOF
+            set -e
             cd "${{ matrix.path }}" \
               && echo "📁 Current dir: \$(pwd)" \
-              && ORIGINAL_URL=\$(sudo git remote get-url origin) \
-              && AUTH_URL=\$(echo "\$ORIGINAL_URL" | sed -E "s#https://#https://$GIT_USERNAME:$GIT_PAT@#") \
-              && git remote set-url origin "\$AUTH_URL" \
+              && git remote set-url origin "$AUTH_URL" \
               && git pull \
-              && git remote set-url origin "\$ORIGINAL_URL" \
-              && pnpm install \
-              && pnpm migrate:prod \
+              && git remote set-url origin "$ORIGINAL_URL" \
+              && pnpm install --frozen-lockfile \
               && pnpm generate \
-              && pnpm build \
-              && pm2 reload ecosystem.config.js 
+              && phase run pnpm migrate:prod \
+              && phase run pnpm build \
+              && phase run "pm2 reload ecosystem.config.js --update-env"
           EOF
+          echo "✅ Deployment to Production complete!"
 
   webhook-finish:
     name: Notify Webhook - Finished
