@@ -6,36 +6,8 @@ on:
       - '**'
 
 jobs:
-  webhook-running:
-    name: Notify Webhook - Running
-    runs-on: ubuntu-latest
-    container:
-      image: alpine/curl:latest
-    steps:
-      - &send-webhook
-        name: Send Webhook Notification
-        env:
-          status: running
-        run: |
-          curl -sSf -X POST "${{ secrets.WEBHOOK_URL }}" \
-            -H "Authorization: ${{ secrets.WEBHOOK_TOKEN }}" \
-            -H "Content-Type: application/json" \
-            -d '{
-              "id": "${{ github.run_id }}",
-              "status": "${{ env.status }}",
-              "workflow": "${{ github.workflow }}",
-              "job": "${{ github.job }}",
-              "repo": "${{ github.repository }}",
-              "ref_name": "${{ github.ref_name }}",
-              "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}",
-              "actor": "${{ github.actor }}",
-              "server_url": "${{ github.server_url }}",
-              "repository_id": "${{ github.repository_id }}"
-            }'
-
   security_scan:
     name: 🔐 Security Scan & SBOM Generation
-    needs: webhook-running
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -112,15 +84,3 @@ jobs:
               && phase run "pm2 reload ecosystem.config.js --update-env"
           EOF
           echo "✅ Deployment to Production complete!"
-
-  webhook-finish:
-    name: Notify Webhook - Finished
-    needs: deploy
-    runs-on: ubuntu-latest
-    container:
-      image: alpine/curl:latest
-    if: always()
-    steps:
-      - <<: *send-webhook
-        env:
-          status: ${{ needs.deploy.result }}
