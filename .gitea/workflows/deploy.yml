@@ -3,7 +3,7 @@ name: 🚀 Deploy Workflow
 on:
   push:
     branches:
-      - '**'
+      - main
 
 jobs:
   security_scan:
