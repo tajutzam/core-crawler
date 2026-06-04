@@ -31,7 +31,7 @@ jobs:
       - name: Install Trivy (latest)
         run: |
           echo "⬇️ Installing latest Trivy..."
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.70.0
           echo "✅ Trivy version:"
           trivy --version
       - name: Run CVE scan (non-blocking)
