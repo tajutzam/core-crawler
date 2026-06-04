@@ -6,6 +6,22 @@ on:
       - main
 
 jobs:
+
+  sonarqube:
+    name: 🔎 SonarQube Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up SonarQube Scanner
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonar.adsdigitalpartner.co.id
+        with:
+          args: >
+            -Dsonar.projectKey=${{ github.event.repository.name }}
+
   security_scan:
     name: 🔐 Security Scan & SBOM Generation
     runs-on: ubuntu-latest
