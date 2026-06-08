@@ -22,7 +22,8 @@ jobs:
           skipSignatureVerification: true
           args: >
             -Dsonar.projectKey=${{ github.event.repository.name }}
-            -Dsonar.scanner.parallelism=2
+            -Dsonar.scanner.parallelism=4
+            -Dsonar.verbose=true
 
   security_scan:
     name: 🔐 Security Scan & SBOM Generation
@@ -34,6 +35,7 @@ jobs:
         uses: aquasecurity/setup-trivy@v0.3.1
         with:
           version: v0.70.0
+          cache: true
           token: ${{ secrets.PAT_GITHUB }}
       - name: Run Vulnerability Scan (non-blocking)
         continue-on-error: true
