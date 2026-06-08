@@ -19,6 +19,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonar.adsdigitalpartner.co.id
         with:
+          skipSignatureVerification: true
           args: >
             -Dsonar.projectKey=${{ github.event.repository.name }}
             -Dsonar.scanner.parallelism=2
@@ -32,6 +33,7 @@ jobs:
       - name: Install Trivy
         uses: aquasecurity/setup-trivy@v0.3.1
         with:
+          version: v0.70.0
           token: ${{ secrets.PAT_GITHUB }}
       - name: Run Vulnerability Scan (non-blocking)
         continue-on-error: true
