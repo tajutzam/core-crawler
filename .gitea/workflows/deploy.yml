@@ -6,7 +6,6 @@ on:
       - main
 
 jobs:
-
   sonarqube:
     name: 🔎 SonarQube Analysis
     runs-on: ubuntu-latest
@@ -19,11 +18,8 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonar.adsdigitalpartner.co.id
         with:
-          skipSignatureVerification: true
           args: >
             -Dsonar.projectKey=${{ github.event.repository.name }}
-            -Dsonar.scanner.parallelism=4
-            -Dsonar.verbose=true
 
   security_scan:
     name: 🔐 Security Scan & SBOM Generation
@@ -31,39 +27,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@v0.3.1
-        with:
-          version: v0.70.0
-          cache: true
-          token: ${{ secrets.PAT_GITHUB }}
-      - name: Run Vulnerability Scan (non-blocking)
-        continue-on-error: true
+      - name: Install Trivy (latest)
         run: |
-          echo "🔍 Running vulnerability scan..."
-          trivy fs --scanners vuln --severity CRITICAL,HIGH,MEDIUM,LOW --no-progress .
-      - name: Generate CycloneDX SBOM
+          echo "⬇️ Installing latest Trivy..."
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.70.0
+          echo "✅ Trivy version:"
+          trivy --version
+      - name: Run CVE scan (non-blocking)
         run: |
-          echo "📦 Generating SBOM..."
-          trivy fs --format cyclonedx --output sbom.json --no-progress .
+          echo "🔍 Running filesystem vulnerability scan"
+          trivy fs . || true
+      - name: Generate SBOM (CycloneDX)
+        run: |
+          echo "📦 Generating SBOM"
+          trivy fs --format cyclonedx --output sbom.json .
       - name: Upload SBOM to Dependency-Track
         env:
           DTRACK_URL: ${{ secrets.DTRACK_URL }}
           DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
           DTRACK_PROJECT_UUID: ${{ vars.DTRACK_PROJECT_UUID }}
         run: |
-          echo "📤 Uploading SBOM to Dependency-Track..."
-
-          curl --fail \
-            --silent \
-            --show-error \
-            -X POST \
-            "${DTRACK_URL}/api/v1/bom" \
-            -H "X-Api-Key: ${DTRACK_API_KEY}" \
-            -F "project=${DTRACK_PROJECT_UUID}" \
+          echo "📤 Uploading SBOM to Dependency-Track"
+          curl -sSf -X POST "$DTRACK_URL/api/v1/bom" \
+            -H "X-Api-Key: $DTRACK_API_KEY" \
+            -F "project=$DTRACK_PROJECT_UUID" \
             -F "bom=@sbom.json"
-
-          echo "✅ SBOM uploaded successfully"
             
   deploy:
     name: Deploy App
