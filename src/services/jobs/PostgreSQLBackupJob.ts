@@ -73,4 +73,4 @@ backupQueue.process(async () => {
     }
 });
 
-export { initBackupJob };
+export { initBackupJob, backupQueue };

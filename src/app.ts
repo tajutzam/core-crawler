@@ -14,17 +14,35 @@ import path from "path";
 import Routes from "@routes/index";
 import swaggerUi from "swagger-ui-express";
 import SwaggerParser from "@apidevtools/swagger-parser";
+import { createBullBoard } from "@bull-board/api";
+import { BullAdapter } from "@bull-board/api/bullAdapter";
+import { ExpressAdapter } from "@bull-board/express";
+import { backupQueue } from "@services/jobs/PostgreSQLBackupJob";
 
 class App {
     public app: Application;
     public port: number;
     public server: http.Server;
+    private serverAdapter: ExpressAdapter;
 
     constructor(port: number) {
         initializeErrsole();
         this.app = express();
+        this.serverAdapter = new ExpressAdapter();
         this.server = http.createServer(this.app);
         this.port = port;
+
+        const isProduction = process.env.NODE_ENV === "production";
+        const basePath = isProduction ? "/backend/bull-queues" : "/bull-queues";
+        this.serverAdapter.setBasePath(basePath);
+
+        const adapters: BullAdapter[] = [];
+        adapters.push(new BullAdapter(backupQueue));
+
+        createBullBoard({
+            queues: adapters,
+            serverAdapter: this.serverAdapter,
+        });
 
         this.middlewares();
     }
@@ -41,7 +59,6 @@ class App {
             const swaggerOptions = {
                 swaggerOptions: {
                     persistAuthorization: true,
-                    
                 },
             };
 
@@ -71,7 +88,7 @@ class App {
             this.app.use(
                 helmet({
                     crossOriginResourcePolicy: false,
-                    crossOriginEmbedderPolicy: false
+                    crossOriginEmbedderPolicy: false,
                 })
             );
         }
@@ -111,6 +128,7 @@ class App {
         // insert routes here
 
         this.app.use("/api", Routes);
+        this.app.use("/bull-queues", this.serverAdapter.getRouter());
 
         // Handle unknown routes (catch-all route)
         const notFoundHandler: RequestHandler = (_req: Request, res: Response, _next: NextFunction): void => {
@@ -132,21 +150,7 @@ class App {
 
             try {
                 await prisma.$connect();
-                if (process.env.NODE_ENV != "test") {
-                    SocketService.init(this.server);
-
-                    const isPrimaryInstance =
-                        process.env.NODE_APP_INSTANCE === "0" ||
-                        process.env.PM2_INSTANCE_ID === "0" ||
-                        (process.env.NODE_APP_INSTANCE === undefined && process.env.PM2_INSTANCE_ID === undefined);
-
-                    if (isPrimaryInstance) {
-                        console.log("Primary worker instance detected - starting cron jobs");
-                        await initCronLeader();
-                    } else {
-                        console.log(`Worker instance ${process.env.NODE_APP_INSTANCE || process.env.PM2_INSTANCE_ID} - skipping cron initialization`);
-                    }
-                }
+                await initCronLeader();
             } catch (err) {
                 console.error(err);
                 process.exit(1);

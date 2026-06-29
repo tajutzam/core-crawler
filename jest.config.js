@@ -7,11 +7,12 @@ module.exports = {
 
     moduleNameMapper: {
         "^slug$": "<rootDir>/tests/mocks/slug.ts",
-
         "^@controllers/(.*)$": "<rootDir>/src/controllers/$1",
         "^@helpers/(.*)$": "<rootDir>/src/helpers/$1",
         "^@middlewares/(.*)$": "<rootDir>/src/middlewares/$1",
         "^@resources/(.*)$": "<rootDir>/src/resources/$1",
+        "^@interfaces/(.*)$": "<rootDir>/src/interfaces/$1",
+        "^@exceptions/(.*)$": "<rootDir>/src/exceptions/$1",
         "^@services/(.*)$": "<rootDir>/src/services/$1",
         "^@utils/(.*)$": "<rootDir>/src/utils/$1",
         "^@routes/(.*)$": "<rootDir>/src/routes/$1",

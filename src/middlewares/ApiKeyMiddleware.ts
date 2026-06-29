@@ -9,7 +9,6 @@ export const apiKeyMiddleware = (req: Request, res: Response, next: NextFunction
         const apiKey = req.headers["x-api-key"] as string;
         const validApiKey = process.env.API_KEY;
 
-        // Memperbaiki typo NODE_env menjadi NODE_ENV agar konsisten
         if (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test") {
             return next();
         }
