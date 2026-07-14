@@ -127,10 +127,10 @@ class InstagramCrawler {
                 // Fallback: coba klik tombol yang mengandung teks Login/Masuk atau submit button
                 try {
                     await page.click('button[type="submit"], div[role="button"]:has-text("Login"), div[role="button"]:has-text("Masuk"), div[role="button"]:has-text("Log in")', { timeout: 3000 });
-                } catch (e) {
+                } catch (_e) {
                     // Abaikan jika klik gagal (mungkin enter sudah berhasil)
                 }
-            } catch (e) {
+            } catch (_e) {
                 console.log('\n⚠️ Form login tidak otomatis ditemukan (Mungkin terhalang popup Cookie/Verifikasi).');
                 console.log('👉 SILAKAN LOGIN SECARA MANUAL DI BROWSER YANG TERBUKA (Waktu Anda 2 menit)...');
             }
@@ -140,7 +140,7 @@ class InstagramCrawler {
             // Tunggu indikator login berhasil (ikon Home / Beranda)
             try {
                 await page.waitForSelector('svg[aria-label="Home"], svg[aria-label="Beranda"]', { timeout: 120000 });
-            } catch (e) {
+            } catch (_e) {
                 throw new Error('Timeout menunggu login selesai. Pastikan Anda berhasil masuk ke beranda Instagram.');
             }
 
@@ -148,12 +148,12 @@ class InstagramCrawler {
             try {
                 const saveInfoBtn = await page.waitForSelector('text=Not Now', { timeout: 3000 });
                 if (saveInfoBtn) await saveInfoBtn.click();
-            } catch { }
+            } catch { /* ignore */ }
 
             try {
                 const notifBtn = await page.waitForSelector('text=Not Now', { timeout: 3000 });
                 if (notifBtn) await notifBtn.click();
-            } catch { }
+            } catch { /* ignore */ }
 
             this.isLoggedIn = true;
 
@@ -190,7 +190,7 @@ class InstagramCrawler {
     async getPost(url: string, existingPage?: any) {
         if (!this.context) throw new Error('Browser belum di-init');
 
-        const shortcodeMatch = url.match(/\/(?:p|reel)\/([^\/]+)/);
+        const shortcodeMatch = url.match(/\/(?:p|reel)\/([^/]+)/);
         const shortcode = shortcodeMatch ? shortcodeMatch[1] : null;
         if (!shortcode) return { success: false, error: 'URL tidak valid' };
 
@@ -228,7 +228,7 @@ class InstagramCrawler {
                                 item = found.items[0];
                                 break;
                             }
-                        } catch (e) { }
+                        } catch (_e) { /* ignore */ }
                     }
                 }
 

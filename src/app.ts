@@ -5,7 +5,6 @@ import http from "http";
 import { initCronLeader } from "@services/Crons";
 import { prisma } from "@helpers/Prisma";
 import { errsole, initializeErrsole } from "@services/Errsole";
-import { SocketService } from "@services/Socket";
 import { ApiKeyMiddleware, MulterMiddleware, MorganMiddleware } from "@middlewares/index";
 import cors from "cors";
 import compression from "compression";

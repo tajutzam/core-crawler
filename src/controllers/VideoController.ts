@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import type { Router } from "express";
 import { PrismaClient } from "../../prisma/generated/client";
 import { compressVideo, deleteFile } from "../helpers/File";
 import Controller from "./Controller";
