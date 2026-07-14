@@ -1,0 +1,153 @@
+collection:
+  get:
+    tags:
+      - Social Post
+    summary: Get all social posts
+    parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: perPage
+        in: query
+        schema:
+          type: integer
+          default: 10
+      - name: search
+        in: query
+        schema:
+          type: string
+    responses:
+      "200":
+        description: A list of social posts
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/SocialPost"
+
+  post:
+    tags:
+      - Social Post
+    summary: Create a new social post
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - tipe_sosmed_id
+            properties:
+              text:
+                type: string
+              likes:
+                type: integer
+                example: 0
+              comment:
+                type: string
+              tipe_sosmed_id:
+                type: integer
+    responses:
+      "201":
+        description: Created successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: "#/components/schemas/SocialPost"
+
+item:
+  get:
+    tags:
+      - Social Post
+    summary: Get a specific social post
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      "200":
+        description: Success
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: "#/components/schemas/SocialPost" }
+
+  put:
+    tags:
+      - Social Post
+    summary: Update a social post
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              text: { type: string }
+              likes: { type: integer }
+              comment: { type: string }
+              tipe_sosmed_id: { type: integer }
+    responses:
+      "200":
+        description: Updated
+
+  delete:
+    tags:
+      - Social Post
+    summary: Delete a social post
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      "200":
+        description: Deleted
+
+components:
+  schemas:
+    SocialPost:
+      type: object
+      properties:
+        id: { type: integer }
+        text: { type: string }
+        likes: { type: integer }
+        comment: { type: string }
+        created_at: { type: string, format: date-time }
+        user:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        tipeSosmed:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }

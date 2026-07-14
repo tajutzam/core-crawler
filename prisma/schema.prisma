@@ -76,6 +76,8 @@ model Notification {
   @@map("notifications")
 }
 
+
+
 model User {
   id          Int      @id @default(autoincrement())
   uuid        String   @unique @default(uuid()) @db.Uuid
@@ -94,6 +96,7 @@ model User {
   messagesReceived Message[] @relation("ReceiverMessages")
 
   AuditLogs        AuditLog[]
+  socialPosts      SocialPost[]
 
   @@map("users")
 }
@@ -232,4 +235,36 @@ model AuditLog {
   created_at  DateTime @default(now())
 
   @@map("audit_logs")
+}
+
+model TypeSosmed {
+  id         Int      @id @default(autoincrement())
+  uuid       String   @unique @default(uuid()) @db.Uuid
+  name       String
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  socialPosts SocialPost[]
+
+  @@map("type_sosmed")
+}
+
+model SocialPost{
+  id Int @id @default(autoincrement())
+  uuid String @unique @default(uuid()) @db.Uuid
+
+  user_id Int
+  type_sosmed_id Int
+
+  text String
+  likes Int @default(0)
+  comment String
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  user     User     @relation(fields: [user_id], references: [id])
+  typeSosmed TypeSosmed @relation(fields: [type_sosmed_id], references: [id])
+
+  @@index([user_id])
+  @@index([type_sosmed_id])
+  @@map("social_post")
 }

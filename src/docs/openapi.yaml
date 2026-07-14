@@ -47,3 +47,15 @@ paths:
   
   /articles/{parameter}:
     $ref: "./paths/article.yaml#/item"
+
+  /tipe-sosmed:
+    $ref: "./paths/tipe-sosmed.yaml#/collection"
+
+  /tipe-sosmed/{id}:
+    $ref: "./paths/tipe-sosmed.yaml#/item"
+
+  /social-posts:
+    $ref: "./paths/social-post.yaml#/collection"
+
+  /social-posts/{id}:
+    $ref: "./paths/social-post.yaml#/item"

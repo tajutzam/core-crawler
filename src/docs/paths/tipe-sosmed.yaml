@@ -1,0 +1,117 @@
+collection:
+  get:
+    tags:
+      - Tipe Sosmed
+    summary: Get all tipe sosmed
+    responses:
+      "200":
+        description: A list of tipe sosmed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/TipeSosmed"
+
+  post:
+    tags:
+      - Tipe Sosmed
+    summary: Create a new tipe sosmed
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+            properties:
+              name:
+                type: string
+                example: instagram
+    responses:
+      "201":
+        description: Created successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: "#/components/schemas/TipeSosmed"
+
+item:
+  get:
+    tags:
+      - Tipe Sosmed
+    summary: Get a specific tipe sosmed
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      "200":
+        description: Success
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: "#/components/schemas/TipeSosmed" }
+
+  put:
+    tags:
+      - Tipe Sosmed
+    summary: Update a tipe sosmed
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name: { type: string }
+    responses:
+      "200":
+        description: Updated
+
+  delete:
+    tags:
+      - Tipe Sosmed
+    summary: Delete a tipe sosmed
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      "200":
+        description: Deleted
+
+components:
+  schemas:
+    TipeSosmed:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        created_at: { type: string, format: date-time }

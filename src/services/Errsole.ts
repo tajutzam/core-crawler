@@ -12,7 +12,7 @@ export const initializeErrsole = () => {
     errsole.initialize({
         storage: new ErrsolePostgres({
             host: process.env.DB_HOST,
-            port: parseInt(process.env.DB_PORT || "5432"),
+            port: parseInt(process.env.DB_PORT || "5433"),
             user: process.env.DB_USER,
             password: decodeURIComponent(process.env.DB_PASSWORD || ""),
             database: process.env.DB_DATABASE,
