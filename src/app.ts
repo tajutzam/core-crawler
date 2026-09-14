@@ -13,6 +13,7 @@ import path from "path";
 import Routes from "@routes/index";
 import swaggerUi from "swagger-ui-express";
 import SwaggerParser from "@apidevtools/swagger-parser";
+import { apiReference } from "@scalar/express-api-reference";
 import { createBullBoard } from "@bull-board/api";
 import { BullAdapter } from "@bull-board/api/bullAdapter";
 import { ExpressAdapter } from "@bull-board/express";
@@ -62,7 +63,17 @@ class App {
             };
 
             this.app.use("/docs", swaggerUi.serve, swaggerUi.setup(api, swaggerOptions));
+            this.app.use(
+                "/reference",
+                apiReference({
+                    theme: "purple",
+                    spec: {
+                        content: api,
+                    },
+                })
+            );
             console.log(`Swagger running at http://localhost:${this.port}/docs`);
+            console.log(`Scalar API Reference running at http://localhost:${this.port}/reference`);
         } catch (error) {
             console.error("Swagger init error:", error);
         }

@@ -36,6 +36,7 @@
         "@ffmpeg-installer/ffmpeg": "^1.1.0",
         "@prisma/adapter-pg": "6.19.2",
         "@prisma/client": "^6.19.3",
+        "@scalar/express-api-reference": "^0.10.18",
         "@socket.io/redis-adapter": "^8.3.0",
         "axios": "1.16.0",
         "bcrypt": "^6.0.0",
