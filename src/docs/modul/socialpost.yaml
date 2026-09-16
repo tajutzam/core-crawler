@@ -1,0 +1,42 @@
+"/":
+  get:
+    tags:
+      - Socialpost
+    summary: GET /
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  post:
+    tags:
+      - Socialpost
+    summary: POST /
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+"/{uuid}":
+  get:
+    tags:
+      - Socialpost
+    summary: GET /{uuid}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  put:
+    tags:
+      - Socialpost
+    summary: PUT /{uuid}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  delete:
+    tags:
+      - Socialpost
+    summary: DELETE /{uuid}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response

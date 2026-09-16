@@ -1,0 +1,134 @@
+"/":
+  get:
+    tags:
+      - Log
+    summary: GET /
+    description: Retrieve audit logs with pagination and filtering.
+    security:
+      - apiKeyAuth: []
+    parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 10
+      - name: model
+        in: query
+        schema:
+          type: string
+        description: Filter by Prisma model name (e.g. User, Article)
+      - name: operation
+        in: query
+        schema:
+          type: string
+        description: Filter by operation (CREATE, UPDATE, DELETE)
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Search term across model, operation, user name, and user email
+      - name: start_date
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: end_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Logs retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Logs retrieved successfully
+                data:
+                  type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          model:
+                            type: string
+                          operation:
+                            type: string
+                          User:
+                            type: object
+                            properties:
+                              name:
+                                type: string
+                              email:
+                                type: string
+                          created_at:
+                            type: string
+                            format: date-time
+                    meta:
+                      type: object
+                      properties:
+                        total:
+                          type: integer
+                        last_page:
+                          type: integer
+                        page:
+                          type: integer
+                        limit:
+                          type: integer
+"/data":
+  get:
+    tags:
+      - Log
+    summary: GET /data
+    description: Retrieve filter options (users, models, activities) for logs.
+    security:
+      - apiKeyAuth: []
+      - bearerAuth: []
+    responses:
+      '200':
+        description: Data retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Data retrieved successfully
+                data:
+                  type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        users:
+                          type: array
+                          items:
+                            type: object
+                        models:
+                          type: array
+                          items:
+                            type: string
+                        activities:
+                          type: array
+                          items:
+                            type: string

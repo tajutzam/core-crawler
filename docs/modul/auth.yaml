@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: Auth Module API
+  version: 1.0.0
+  description: API documentation for the Auth module.
+tags:
+  - name: Auth
+    description: Auth related endpoints
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: POST /register
+      description: Auto-generated endpoint for /auth/register
+      responses:
+        '200':
+          description: Successful response
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: POST /login
+      description: Auto-generated endpoint for /auth/login
+      responses:
+        '200':
+          description: Successful response
+  /auth/verify-otp:
+    post:
+      tags:
+        - Auth
+      summary: POST /verify-otp
+      description: Auto-generated endpoint for /auth/verify-otp
+      responses:
+        '200':
+          description: Successful response
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: POST /logout
+      description: Auto-generated endpoint for /auth/logout
+      responses:
+        '200':
+          description: Successful response
+  /auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: POST /refresh
+      description: Auto-generated endpoint for /auth/refresh
+      responses:
+        '200':
+          description: Successful response

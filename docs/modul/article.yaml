@@ -1,0 +1,51 @@
+openapi: 3.1.0
+info:
+  title: Article Module API
+  version: 1.0.0
+  description: API documentation for the Article module.
+tags:
+  - name: Article
+    description: Article related endpoints
+paths:
+  /article:
+    get:
+      tags:
+        - Article
+      summary: GET /
+      description: Auto-generated endpoint for /article
+      responses:
+        '200':
+          description: Successful response
+    post:
+      tags:
+        - Article
+      summary: POST /
+      description: Auto-generated endpoint for /article
+      responses:
+        '200':
+          description: Successful response
+  /article/{parameter}:
+    get:
+      tags:
+        - Article
+      summary: GET /{parameter}
+      description: Auto-generated endpoint for /article/{parameter}
+      responses:
+        '200':
+          description: Successful response
+    put:
+      tags:
+        - Article
+      summary: PUT /{parameter}
+      description: Auto-generated endpoint for /article/{parameter}
+      responses:
+        '200':
+          description: Successful response
+    delete:
+      tags:
+        - Article
+      summary: DELETE /{parameter}
+      description: Auto-generated endpoint for /article/{parameter}
+      responses:
+        '200':
+          description: Successful response

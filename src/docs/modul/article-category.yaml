@@ -1,0 +1,43 @@
+"/":
+  get:
+    tags:
+      - ArticleCategory
+    summary: GET /
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  post:
+    tags:
+      - ArticleCategory
+    summary: POST /
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+"/{parameter}":
+  get:
+    tags:
+      - ArticleCategory
+    summary: GET /{parameter}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  delete:
+    tags:
+      - ArticleCategory
+    summary: DELETE /{parameter}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+"/{id}":
+  put:
+    tags:
+      - ArticleCategory
+    summary: PUT /{id}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response

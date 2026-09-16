@@ -127,10 +127,10 @@ class InstagramCrawler {
                 // Fallback: coba klik tombol yang mengandung teks Login/Masuk atau submit button
                 try {
                     await page.click('button[type="submit"], div[role="button"]:has-text("Login"), div[role="button"]:has-text("Masuk"), div[role="button"]:has-text("Log in")', { timeout: 3000 });
-                } catch (_e) {
+                } catch {
                     // Abaikan jika klik gagal (mungkin enter sudah berhasil)
                 }
-            } catch (_e) {
+            } catch {
                 console.log('\n⚠️ Form login tidak otomatis ditemukan (Mungkin terhalang popup Cookie/Verifikasi).');
                 console.log('👉 SILAKAN LOGIN SECARA MANUAL DI BROWSER YANG TERBUKA (Waktu Anda 2 menit)...');
             }
@@ -140,7 +140,7 @@ class InstagramCrawler {
             // Tunggu indikator login berhasil (ikon Home / Beranda)
             try {
                 await page.waitForSelector('svg[aria-label="Home"], svg[aria-label="Beranda"]', { timeout: 120000 });
-            } catch (_e) {
+            } catch {
                 throw new Error('Timeout menunggu login selesai. Pastikan Anda berhasil masuk ke beranda Instagram.');
             }
 
@@ -228,7 +228,7 @@ class InstagramCrawler {
                                 item = found.items[0];
                                 break;
                             }
-                        } catch (_e) { /* ignore */ }
+                        } catch { /* ignore */ }
                     }
                 }
 

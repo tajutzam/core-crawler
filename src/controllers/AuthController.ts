@@ -96,7 +96,7 @@ class AuthController extends Controller {
                 where: { user_id: user.id, accessToken: token }
             });
             return super.success(res, "Logged out successfully");
-        } catch (_error: any) {
+        } catch {
             return super.error(res);
         }
     };

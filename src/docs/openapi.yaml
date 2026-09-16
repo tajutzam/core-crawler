@@ -29,24 +29,24 @@ tags:
     description: Authentication APIs
 
 paths:
-  /login:
-    $ref: "./paths/auth.yaml#/login"
-  /register:
-    $ref: "./paths/auth.yaml#/register"
-  /article-categories:
-    $ref: "./paths/article-category.yaml#/collection"
+  # /login:
+  #   $ref: "./paths/auth.yaml#/login"
+  # /register:
+  #   $ref: "./paths/auth.yaml#/register"
+  # /article-categories:
+  #   $ref: "./paths/article-category.yaml#/collection"
 
-  /article-categories/{parameter}:
-    $ref: "./paths/article-category.yaml#/item"
+  # /article-categories/{parameter}:
+  #   $ref: "./paths/article-category.yaml#/item"
 
-  /article-categories/{id}:
-    $ref: "./paths/article-category.yaml#/update"
+  # /article-categories/{id}:
+  #   $ref: "./paths/article-category.yaml#/update"
 
-  /articles:
-    $ref: "./paths/article.yaml#/collection"
+  # /articles:
+  #   $ref: "./paths/article.yaml#/collection"
   
-  /articles/{parameter}:
-    $ref: "./paths/article.yaml#/item"
+  # /articles/{parameter}:
+  #   $ref: "./paths/article.yaml#/item"
 
   /tipe-sosmed:
     $ref: "./paths/tipe-sosmed.yaml#/collection"
@@ -59,3 +59,52 @@ paths:
 
   /social-posts/{id}:
     $ref: "./paths/social-post.yaml#/item"
+  /log:
+    $ref: "./modul/log.yaml#/~1"
+
+  /log/data:
+    $ref: "./modul/log.yaml#/~1data"
+
+  /articles:
+    $ref: "./paths/article.yaml#/collection"
+
+  /articles/{parameter}:
+    $ref: "./paths/article.yaml#/item"
+
+
+
+  /article-categories:
+    $ref: "./paths/article-category.yaml#/collection"
+
+  /article-categories/{parameter}:
+    $ref: "./paths/article-category.yaml#/item"
+
+  /article-categories/{id}:
+    $ref: "./paths/article-category.yaml#/update"
+
+
+  /register:
+    $ref: "./modul/auth.yaml#/~1register"
+
+  /login:
+    $ref: "./modul/auth.yaml#/~1login"
+
+  /verify-otp:
+    $ref: "./modul/auth.yaml#/~1verify-otp"
+
+  /logout:
+    $ref: "./modul/auth.yaml#/~1logout"
+
+  /refresh:
+    $ref: "./modul/auth.yaml#/~1refresh"
+
+  /video/upload:
+    $ref: "./modul/video.yaml#/~1upload"
+
+  /video:
+    $ref: "./modul/video.yaml#/~1"
+
+  /video/{uuid}:
+    $ref: "./modul/video.yaml#/~1{uuid}"
+
+

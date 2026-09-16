@@ -24,7 +24,8 @@
         "prettier": "prettier --write ./**/*.ts",
         "prepare": "husky",
         "test": "cross-env NODE_ENV=test jest",
-        "make:test": "tsx ./src/commands/MakeTest.ts"
+        "make:test": "tsx ./src/commands/MakeTest.ts",
+        "make:docs": "tsx ./src/commands/MakeDocs.ts"
     },
     "keywords": [],
     "author": "Pramudya Wibowo",

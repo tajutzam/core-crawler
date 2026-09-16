@@ -1,0 +1,42 @@
+"/":
+  get:
+    tags:
+      - Tipesosmed
+    summary: GET /
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  post:
+    tags:
+      - Tipesosmed
+    summary: POST /
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+"/{id}":
+  get:
+    tags:
+      - Tipesosmed
+    summary: GET /{id}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  put:
+    tags:
+      - Tipesosmed
+    summary: PUT /{id}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
+  delete:
+    tags:
+      - Tipesosmed
+    summary: DELETE /{id}
+    description: Auto-generated endpoint
+    responses:
+      '200':
+        description: Successful response
